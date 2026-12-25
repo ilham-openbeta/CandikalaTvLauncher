@@ -205,9 +205,15 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             val floating = NotificationService.pictureInPicture != null
             if (track != null || floating) {
                 val app = track?.let { byName[it.packageName] }
-                NowPlayingCard(track, app, floating, Modifier.padding(start = 60.dp, top = 300.dp)) {
+                NowPlayingCard(track, app, floating, Modifier.padding(start = 60.dp, top = 265.dp), onClose = {
+                    // The window's app is known only by its name.
+                    val window = if (floating) apps.firstOrNull { it.label == NotificationService.pictureInPictureTitle }?.packageName else null
+                    NowPlaying.end()
+                    NotificationService.closePictureInPicture()
+                    AppCloser.close(context, setOfNotNull(window, track?.packageName))
+                }) {
                     // With a floating window, selecting the preview opens its controls.
-                    if (!NotificationService.showPictureInPicture() && track != null) {
+                    if (!PipControls.open(context) && track != null) {
                         if (runCatching { track.open?.send() != null }.getOrDefault(false).not()) app?.let { context.open(it.intent) }
                     }
                 }
@@ -219,7 +225,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             ) {
                 Row {
                     if (NotificationService.pictureInPicture != null) {
-                        IconButton(Icons.Pip, stringResource(R.string.pip)) { NotificationService.showPictureInPicture() }
+                        IconButton(Icons.Pip, stringResource(R.string.pip)) { PipControls.open(context) }
                     }
                     if (boost != null) {
                         IconButton(Icons.Rocket, stringResource(R.string.boost)) { context.open(boost) }
@@ -449,7 +455,20 @@ private fun AyahCard(ayah: Ayah, modifier: Modifier) {
 }
 
 @Composable
-private fun NowPlayingCard(track: Track?, app: App?, floating: Boolean, modifier: Modifier, onOpen: () -> Unit) {
+private fun CardButton(text: String, onClick: () -> Unit) {
+    Focusable(Modifier.height(28.dp), 8.dp, onClick) { focused ->
+        Box(
+            Modifier.fillMaxHeight().background(if (focused) Color.White else Color.White.copy(alpha = 0.14f)).padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(text, style = TextStyle(if (focused) Color(0xFF0C1117) else Color.White, 12.sp))
+        }
+    }
+}
+
+@Composable
+private fun NowPlayingCard(track: Track?, app: App?, floating: Boolean, modifier: Modifier, onClose: () -> Unit, onOpen: () -> Unit) {
+    val context = LocalContext.current
     val title = track?.title?.ifEmpty { null } ?: app?.label ?: NotificationService.pictureInPictureTitle ?: stringResource(R.string.pip)
     val detail = if (track == null) stringResource(R.string.pip_window) else track.artist.ifEmpty { app?.label.orEmpty() }
     Row(
@@ -474,7 +493,8 @@ private fun NowPlayingCard(track: Track?, app: App?, floating: Boolean, modifier
                     IconButton(if (track.playing) Icons.Pause else Icons.Play, stringResource(R.string.play_pause), 28.dp) { NowPlaying.toggle() }
                     IconButton(Icons.Next, stringResource(R.string.next), 28.dp) { NowPlaying.next() }
                 }
-                if (floating) IconButton(Icons.Pip, stringResource(R.string.pip), 28.dp) { NotificationService.showPictureInPicture() }
+                if (floating) CardButton(stringResource(R.string.detail)) { PipControls.open(context) }
+                CardButton(stringResource(R.string.close), onClose)
             }
         }
     }

@@ -22,6 +22,8 @@ data class Notice(val key: String, val title: String, val text: String, val open
 class NotificationService : NotificationListenerService() {
     override fun onListenerConnected() {
         instance = this
+        // In case the box restarted while the picture-in-picture menu was open.
+        PipControls.restore(this)
         NowPlaying.start(this)
         refresh()
     }
@@ -47,6 +49,11 @@ class NotificationService : NotificationListenerService() {
         val controls = window?.extras?.getBundle("android.tv.EXTENSIONS")?.getParcelable<PendingIntent>("content_intent")
         pictureInPicture = controls ?: window?.contentIntent
         pictureInPictureTitle = window?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        closeWindow = window?.extras?.getBundle("android.tv.EXTENSIONS")?.let {
+            @Suppress("DEPRECATION")
+            it.getParcelable<PendingIntent>("delete_intent")
+        }
+        if (window == null) PipControls.restore(this)
         // The window has its own card and button, so it is not listed again under the bell.
         notices = active.filterNot(::isPictureInPicture).mapNotNull(::notice)
     }
@@ -87,8 +94,14 @@ class NotificationService : NotificationListenerService() {
         var pictureInPictureTitle by mutableStateOf<String?>(null)
             private set
 
-        /** Opens the controls of the picture-in-picture window; false when there is none. */
-        fun showPictureInPicture(): Boolean = runCatching { pictureInPicture?.send() != null }.getOrDefault(false)
+        private var closeWindow: PendingIntent? = null
+
+        /** Asks the system for the picture-in-picture menu; use [PipControls.open], which makes moving work. */
+        fun sendPictureInPictureMenu(): Boolean = runCatching { pictureInPicture?.send() != null }.getOrDefault(false)
+
+        fun closePictureInPicture() {
+            runCatching { closeWindow?.send() }
+        }
 
         private var instance: NotificationService? = null
 

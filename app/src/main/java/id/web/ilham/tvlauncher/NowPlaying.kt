@@ -99,6 +99,10 @@ object NowPlaying {
         if (track?.playing == true) controls.pause() else controls.play()
     }
 
+    fun end() {
+        current?.transportControls?.stop()
+    }
+
     fun next() {
         current?.transportControls?.skipToNext()
     }

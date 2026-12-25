@@ -84,4 +84,7 @@
     <string name="location_menu">Lokasi: %1$s</string>
     <string name="location">Lokasi</string>
     <string name="permissions">Izin</string>
+    <string name="detail">Detail</string>
+    <string name="close">Tutup</string>
+    <string name="close_needs_root">Jendela ditutup, tetapi aplikasi mungkin masih berjalan. Izinkan root untuk Sunset Launcher agar bisa menghentikannya.</string>
 </resources>

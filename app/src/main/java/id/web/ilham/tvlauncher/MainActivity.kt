@@ -2,6 +2,7 @@ package id.web.ilham.tvlauncher
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PipControls.restore(this)
         val prefs = Prefs(this)
         setContent { Launcher(prefs, apps, resumes, homePresses) }
     }
@@ -28,6 +30,21 @@ class MainActivity : ComponentActivity() {
             runOnUiThread { apps = loaded }
         }.start()
         resumes++
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        PipControls.onFocus(this, hasFocus)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) PipControls.onLauncherKey(this)
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        PipControls.restore(this)
     }
 
     override fun onNewIntent(intent: Intent) {

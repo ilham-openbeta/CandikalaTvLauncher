@@ -84,4 +84,7 @@
     <string name="location_menu">Location: %1$s</string>
     <string name="location">Location</string>
     <string name="permissions">Permissions</string>
+    <string name="detail">Details</string>
+    <string name="close">Close</string>
+    <string name="close_needs_root">The window was closed, but the app may still be running. Allow root for Sunset Launcher to stop it.</string>
 </resources>

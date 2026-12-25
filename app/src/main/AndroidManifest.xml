@@ -9,6 +9,8 @@
 
     <!-- A launcher shows other apps, including the icons of whoever sends a notification. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Optional, granted over adb: lets the picture-in-picture menu move the window (see PipControls). -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <queries>
         <package android:name="com.yxt.memoryclean" />
         <intent>

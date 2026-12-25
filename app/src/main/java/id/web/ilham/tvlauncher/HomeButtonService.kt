@@ -15,7 +15,8 @@ class HomeButtonService : AccessibilityService() {
 
     override fun onServiceConnected() {
         // Right after a restart the stock home is showing.
-        if (Prefs(this).takeHome && SystemClock.elapsedRealtime() < 3 * 60_000L) openLauncher()
+        val justBooted = SystemClock.elapsedRealtime() < 3 * 60_000L && PipControls.restoredAt == 0L
+        if (Prefs(this).takeHome && (justBooted || PipControls.homeWasPressed())) openLauncher()
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -26,7 +27,7 @@ class HomeButtonService : AccessibilityService() {
             // The pause between the presses, so a slow release does not count against it.
             val twice = event.downTime - lastHomeUp < 600
             lastHomeUp = event.eventTime
-            if (!(held || twice) || !NotificationService.showPictureInPicture()) openLauncher()
+            if (!(held || twice) || !PipControls.open(this)) openLauncher()
         }
         return true
     }

@@ -1,0 +1,30 @@
+package id.web.ilham.tvlauncher
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.accessibility.AccessibilityEvent
+
+/**
+ * Opens this launcher from the remote's Home button. Used on boxes whose firmware will not
+ * accept a third-party default home app.
+ */
+class HomeButtonService : AccessibilityService() {
+    override fun onServiceConnected() {
+        // Right after a restart the stock home is showing.
+        if (SystemClock.elapsedRealtime() < 3 * 60_000L) openLauncher()
+    }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
+        if (event.action == KeyEvent.ACTION_UP) openLauncher()
+        return true
+    }
+
+    private fun openLauncher() = startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+
+    override fun onInterrupt() = Unit
+}

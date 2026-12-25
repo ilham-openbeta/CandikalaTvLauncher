@@ -10,8 +10,8 @@ android {
         applicationId = "id.web.ilham.tvlauncher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     buildFeatures { compose = true }
     buildTypes {

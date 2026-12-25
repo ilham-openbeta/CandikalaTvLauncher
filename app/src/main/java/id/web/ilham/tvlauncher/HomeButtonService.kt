@@ -13,12 +13,16 @@ import android.view.accessibility.AccessibilityEvent
 class HomeButtonService : AccessibilityService() {
     override fun onServiceConnected() {
         // Right after a restart the stock home is showing.
-        if (SystemClock.elapsedRealtime() < 3 * 60_000L) openLauncher()
+        if (Prefs(this).takeHome && SystemClock.elapsedRealtime() < 3 * 60_000L) openLauncher()
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
-        if (event.action == KeyEvent.ACTION_UP) openLauncher()
+        if (event.keyCode != KeyEvent.KEYCODE_HOME || !Prefs(this).takeHome) return false
+        if (event.action == KeyEvent.ACTION_UP) {
+            // Holding Home opens the picture-in-picture controls, as it does without this service.
+            val held = event.eventTime - event.downTime >= 500
+            if (!held || !NotificationService.showPictureInPicture()) openLauncher()
+        }
         return true
     }
 

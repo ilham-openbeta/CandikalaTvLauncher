@@ -1,22 +1,27 @@
 package id.web.ilham.tvlauncher
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -28,14 +33,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +80,7 @@ private val Panel = Surface.copy(alpha = 0.82f)
 private val prayerColors = listOf(Color(0xFFEAF0F6), Color(0xFFF8BA4F), Color(0xFFF2A98B), Color(0xFF45D6D6), Color(0xFFA9A6E8))
 
 private const val COLUMNS = 6
+private const val ORIGINAL_LAUNCHER = "com.google.android.tvlauncher"
 
 @Composable
 private fun Label(text: String, size: TextUnit, color: Color = TextMain, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier, spacing: TextUnit = 0.sp) {
@@ -81,7 +90,11 @@ private fun Label(text: String, size: TextUnit, color: Color = TextMain, weight:
 @Composable
 fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     var city by remember { mutableStateOf(prefs.city) }
-    var fixedSky by remember { mutableIntStateOf(prefs.sky) }
+    var scene by remember { mutableStateOf(prefs.sky) }
+    var animate by remember { mutableStateOf(prefs.animate) }
+    var clock24 by remember { mutableStateOf(prefs.clock24) }
+    var takeHome by remember { mutableStateOf(prefs.takeHome) }
+    var noticesOpen by remember { mutableStateOf(false) }
     var subuhAngle by remember { mutableIntStateOf(prefs.subuhAngle) }
     var ayah by remember { mutableStateOf<Ayah?>(null) }
     var favourites by remember { mutableStateOf(prefs.favourites) }
@@ -121,25 +134,43 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     val todayTimes = remember(today, city, subuhAngle) {
         PrayerTimes.of(today, city.latitude, city.longitude, offset, subuhAngle.toDouble(), city.elevation)
     }
-    val sky = Sky.entries.getOrNull(fixedSky) ?: Sky.at(now.toLocalTime(), todayTimes)
+    val sky = DayCycle.at(scene.fixedMinute ?: DayCycle.minuteOf(now.toLocalTime()), todayTimes)
 
     val byName = remember(apps) { apps.associateBy { it.packageName } }
     val chosen = favourites ?: Apps.defaultFavourites(apps)
     val dock = chosen.mapNotNull { byName[it] }
-    val others = apps.filter { it.packageName !in chosen }
-
+    
     fun saveFavourites(value: List<String>) {
         favourites = value
         prefs.favourites = value
     }
 
+    // The box's own memory cleaner, which the stock launcher's rocket button opens.
+    val boost = remember(resumes) {
+        Intent().setClassName("com.yxt.memoryclean", "com.yxt.memoryclean.MainActivity")
+            .takeIf { context.packageManager.resolveActivity(it, 0) != null }
+    }
+
     val first = remember { FocusRequester() }
-    val list = rememberLazyListState()
+    val dockState = rememberLazyListState()
+    // One requester per pinned app, to put the focus back after its menu changes the dock.
+    val dockFocus = remember { mutableMapOf<String, FocusRequester>() }
+    var focusNext by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(focusNext) {
+        val target = focusNext ?: return@LaunchedEffect
+        // Item 0 is the drawer tile, which stands for "nothing to the left".
+        val index = dock.indexOfFirst { it.packageName == target } + 1
+        if (dockState.layoutInfo.visibleItemsInfo.none { it.index == index }) dockState.scrollToItem(index)
+        delay(200)
+        runCatching { (dockFocus[target] ?: first).requestFocus() }
+        focusNext = null
+    }
     LaunchedEffect(homePresses, apps.isEmpty()) {
         drawerOpen = false
         menuFor = null
         settingsOpen = false
-        list.scrollToItem(0)
+        noticesOpen = false
+        dockState.scrollToItem(0)
         delay(50)
         runCatching { first.requestFocus() }
     }
@@ -147,7 +178,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     var drawerWasOpen by remember { mutableStateOf(false) }
     LaunchedEffect(drawerOpen) {
         if (!drawerOpen && drawerWasOpen) {
-            list.scrollToItem(0)
+            dockState.scrollToItem(0)
             delay(100)
             runCatching { first.requestFocus() }
         }
@@ -157,47 +188,55 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     BackHandler { drawerOpen = false }
 
     Box(Modifier.fillMaxSize()) {
-        Wallpaper(sky)
+        Wallpaper(sky, conditionOf(weather?.code), Hijri.of(today).day, animate)
         if (drawerOpen) {
             Drawer(apps, onOpen = { context.open(it.intent) }, onMenu = { menuFor = it })
         } else {
-            LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                item {
-                    Box(Modifier.fillMaxWidth().height(377.dp)) {
-                        Header(now, city, weather, subuhAngle)
-                        ayah?.let { AyahCard(it, Modifier.align(Alignment.TopEnd).padding(top = 122.dp, end = 57.dp)) }
-                        Row(
-                            Modifier.align(Alignment.TopEnd).padding(top = 51.dp, end = 57.dp)
-                                .clip(RoundedCornerShape(25.dp)).background(Surface.copy(alpha = 0.45f))
-                                .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(25.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
-                        ) {
-                            IconButton(Icons.Wifi, stringResource(R.string.wifi)) { context.open(Intent(Settings.ACTION_WIFI_SETTINGS)) }
-                            IconButton(Icons.Picture, stringResource(R.string.wallpaper)) {
-                                // Automatic, then each sky in turn.
-                                fixedSky = if (fixedSky + 1 >= Sky.entries.size) -1 else fixedSky + 1
-                                prefs.sky = fixedSky
-                                val name = if (fixedSky < 0) R.string.sky_auto else skyNames[fixedSky]
-                                Toast.makeText(context, name, Toast.LENGTH_SHORT).show()
+            Header(now, city, weather, subuhAngle, clock24)
+            ayah?.let { AyahCard(it, Modifier.align(Alignment.TopEnd).padding(top = 110.dp, end = 57.dp)) }
+            NowPlaying.track?.let { track ->
+                val app = byName[track.packageName]
+                NowPlayingCard(track, app, Modifier.padding(start = 60.dp, top = 290.dp)) {
+                    if (runCatching { track.open?.send() != null }.getOrDefault(false).not()) app?.let { context.open(it.intent) }
+                }
+            }
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(top = 51.dp, end = 57.dp)
+                    .clip(RoundedCornerShape(25.dp)).background(Surface.copy(alpha = 0.45f))
+                    .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(25.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
+            ) {
+                Row {
+                    if (NotificationService.pictureInPicture != null) {
+                        IconButton(Icons.Pip, stringResource(R.string.pip)) { NotificationService.showPictureInPicture() }
+                    }
+                    if (boost != null) {
+                        IconButton(Icons.Rocket, stringResource(R.string.boost)) { context.open(boost) }
+                    }
+                    Box {
+                        IconButton(Icons.Bell, stringResource(R.string.notifications)) { noticesOpen = true }
+                        val count = NotificationService.notices.size
+                        if (count > 0) {
+                            Box(Modifier.align(Alignment.TopEnd).size(16.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFC41508)), contentAlignment = Alignment.Center) {
+                                Label(if (count > 9) "9+" else "$count", 8.sp, Color.White, FontWeight.Bold)
                             }
-                            IconButton(Icons.Gear, stringResource(R.string.settings)) { settingsOpen = true }
                         }
                     }
+                    IconButton(Icons.Gear, stringResource(R.string.settings)) { settingsOpen = true }
                 }
-                item {
-                    Row(
-                        Modifier.padding(start = 57.dp).clip(RoundedCornerShape(36.dp)).background(Color.Black.copy(alpha = 0.25f))
-                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(36.dp)).padding(horizontal = 14.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(23.dp),
-                    ) {
-                        DrawerTile(Modifier.focusRequester(first)) { drawerOpen = true }
-                        dock.take(COLUMNS - 1).forEach { app -> Tile(app, onOpen = { context.open(app.intent) }, onMenu = { menuFor = app }) }
-                        repeat(COLUMNS - 1 - dock.take(COLUMNS - 1).size) { Spacer(Modifier.size(115.dp, 64.dp)) }
-                    }
-                }
-                itemsIndexed((dock.drop(COLUMNS - 1) + others).chunked(COLUMNS)) { _, row ->
-                    Row(Modifier.padding(start = 71.dp, top = 24.dp), horizontalArrangement = Arrangement.spacedBy(23.dp)) {
-                        row.forEach { app -> Tile(app, onOpen = { context.open(app.intent) }, onMenu = { menuFor = app }) }
-                    }
+            }
+            // The dock holds the pinned apps and scrolls when there are more than fit.
+            LazyRow(
+                state = dockState,
+                modifier = Modifier.padding(start = 57.dp, top = 377.dp).width((115 * COLUMNS + 23 * (COLUMNS - 1) + 30).dp)
+                    .clip(RoundedCornerShape(36.dp)).background(Color.Black.copy(alpha = 0.25f))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(36.dp)),
+                contentPadding = PaddingValues(horizontal = 15.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(23.dp),
+            ) {
+                item { DrawerTile(Modifier.focusRequester(first)) { drawerOpen = true } }
+                items(dock, key = { it.packageName }) { app ->
+                    val requester = dockFocus.getOrPut(app.packageName) { FocusRequester() }
+                    Tile(app, Modifier.focusRequester(requester), onOpen = { context.open(app.intent) }, onMenu = { menuFor = app })
                 }
             }
         }
@@ -209,10 +248,17 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             app,
             isFavourite = index >= 0,
             onDismiss = { menuFor = null },
-            onToggle = { saveFavourites(if (index >= 0) chosen - app.packageName else chosen + app.packageName) },
+            onToggle = {
+                if (index >= 0 && !drawerOpen) {
+                    val position = dock.indexOfFirst { it.packageName == app.packageName }
+                    focusNext = dock.getOrNull(position - 1)?.packageName ?: ""
+                }
+                saveFavourites(if (index >= 0) chosen - app.packageName else chosen + app.packageName)
+            },
             onMove = { step ->
                 if (index >= 0 && index + step in chosen.indices) {
                     saveFavourites(chosen.toMutableList().apply { add(index + step, removeAt(index)) })
+                    if (!drawerOpen) focusNext = app.packageName
                 }
             },
             onInfo = { context.open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}"))) },
@@ -221,10 +267,30 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     }
     if (settingsOpen) {
         SettingsDialog(
-            city, subuhAngle, onDismiss = { settingsOpen = false },
+            city, subuhAngle, scene, animate, takeHome, clock24, onDismiss = { settingsOpen = false },
+            onClock24 = {
+                clock24 = it
+                prefs.clock24 = it
+            },
+            onTakeHome = { take ->
+                takeHome = take
+                prefs.takeHome = take
+                if (!take) {
+                    settingsOpen = false
+                    context.open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(ORIGINAL_LAUNCHER))
+                }
+            },
             onSubuh = {
                 subuhAngle = it
                 prefs.subuhAngle = it
+            },
+            onScene = {
+                scene = it
+                prefs.sky = it
+            },
+            onAnimate = {
+                animate = it
+                prefs.animate = it
             },
         ) {
             city = it
@@ -232,6 +298,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             weather = null
         }
     }
+    if (noticesOpen) NoticesDialog { noticesOpen = false }
 }
 
 private fun Context.open(intent: Intent) {
@@ -239,7 +306,7 @@ private fun Context.open(intent: Intent) {
 }
 
 @Composable
-private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle: Int) {
+private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle: Int, clock24: Boolean) {
     val locale = Locale.getDefault()
     val today = now.toLocalDate()
     val offset = ZoneId.systemDefault().rules.getOffset(now).totalSeconds / 3600.0
@@ -253,7 +320,7 @@ private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle
     val months = stringArrayResource(R.array.hijri_months)
     val hijri = Hijri.of(today)
 
-    Column(Modifier.padding(start = 60.dp, top = 24.dp)) {
+    Column(Modifier.padding(start = 60.dp, top = 18.dp)) {
         val greeting = when (now.hour) {
             in 4..10 -> R.string.morning
             in 11..14 -> R.string.day
@@ -262,86 +329,108 @@ private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle
         }
         Label(stringResource(greeting).uppercase(locale), 12.sp, TextMain.copy(alpha = 0.6f), FontWeight.Medium, spacing = 3.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Label(now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)), 50.sp)
-            Label(now.format(DateTimeFormatter.ofPattern("a", Locale.US)), 15.sp, modifier = Modifier.padding(start = 6.dp, top = 14.dp))
+            Label(now.format(DateTimeFormatter.ofPattern(if (clock24) "HH:mm" else "h:mm", Locale.US)), 50.sp)
+            if (!clock24) Label(now.format(DateTimeFormatter.ofPattern("a", Locale.US)), 15.sp, modifier = Modifier.padding(start = 6.dp, top = 14.dp))
             Box(Modifier.padding(horizontal = 16.dp).size(1.dp, 28.dp).background(Color.White.copy(alpha = 0.3f)))
             Column {
                 val condition = weather?.let { "  •  ${weatherIcon(it.code)} ${it.temperature}°C  ${stringResource(weatherName(it.code))}" } ?: ""
-                Label(city.name + condition, 14.sp)
+                Label(city.name + condition, 16.sp)
                 Label(
                     now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", locale)).uppercase(locale),
-                    14.sp, TextMain.copy(alpha = 0.65f), modifier = Modifier.padding(top = 4.dp), spacing = 0.5.sp,
+                    15.sp, TextMain.copy(alpha = 0.75f), modifier = Modifier.padding(top = 2.dp), spacing = 0.5.sp,
                 )
             }
         }
         val label = prayers[next.ordinal] + if (upcoming == null) " " + stringResource(R.string.tomorrow) else ""
         Label(
             "$label  ${stringResource(R.string.countdown, minutes / 60, minutes % 60)}   |   ${hijri.day} ${months[hijri.month - 1]} ${hijri.year} H",
-            15.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+            17.sp, modifier = Modifier.padding(bottom = 6.dp),
         )
 
-        Column(Modifier.width(373.dp).clip(RoundedCornerShape(8.dp)).background(Panel).border(1.dp, Accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))) {
+        Column(Modifier.width(430.dp).clip(RoundedCornerShape(8.dp)).background(Panel).border(1.dp, Accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))) {
             Row {
                 Prayer.entries.forEach { prayer ->
                     Column(
                         Modifier.weight(1f).background(if (prayer == next) Accent.copy(alpha = 0.3f) else Color.Transparent)
-                            .padding(horizontal = 9.dp, vertical = 9.dp),
+                            .padding(horizontal = 9.dp, vertical = 7.dp),
                     ) {
-                        Label(prayers[prayer.ordinal], 11.sp, prayerColors[prayer.ordinal])
-                        Label(times.getValue(prayer).format(DateTimeFormatter.ofPattern("HH:mm")), 18.sp, weight = FontWeight.SemiBold)
+                        Label(prayers[prayer.ordinal], 14.sp, prayerColors[prayer.ordinal])
+                        Label(times.getValue(prayer).format(DateTimeFormatter.ofPattern("HH:mm")), 22.sp, weight = FontWeight.SemiBold)
                     }
                 }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Outline))
             Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(55.dp), contentAlignment = Alignment.Center) { Icon(Icons.Calendar, 20.dp) }
-                val formatter = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
-                listOf(Triple(R.string.ramadan, 9, 1), Triple(R.string.fitr, 10, 1), Triple(R.string.adha, 12, 10)).forEach { (name, month, day) ->
+                val formatter = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+                listOf(Triple(R.string.ramadan, 9, 1), Triple(R.string.fitr, 10, 1), Triple(R.string.adha, 12, 10)).forEachIndexed { index, (name, month, day) ->
                     val date = Hijri.next(today, month, day)
-                    Box(Modifier.size(1.dp, 34.dp).background(Outline))
-                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Label(stringResource(name), 11.sp)
-                        Label(stringResource(R.string.days_left, ChronoUnit.DAYS.between(today, date)), 11.sp, weight = FontWeight.Bold)
-                        Label(date.format(formatter), 9.sp, TextSoft)
+                    if (index > 0) Box(Modifier.size(1.dp, 50.dp).background(Outline))
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Label(stringResource(name), 15.sp)
+                        Label(stringResource(R.string.days_left, ChronoUnit.DAYS.between(today, date)), 17.sp, weight = FontWeight.Bold)
+                        Label(date.format(formatter), 13.sp, TextSoft)
                     }
                 }
             }
         }
-        Label(stringResource(if (hijri.official) R.string.source else R.string.source_estimate), 8.sp, modifier = Modifier.padding(top = 5.dp))
+        Label(stringResource(if (hijri.official) R.string.source else R.string.source_estimate), 11.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
-private val skyNames = listOf(R.string.sky_dawn, R.string.sky_morning, R.string.sky_day, R.string.sky_sunset, R.string.sky_night)
+private val skyNames = listOf(R.string.sky_auto, R.string.sky_dawn, R.string.sky_morning, R.string.sky_day, R.string.sky_sunset, R.string.sky_night)
 
 @Composable
 private fun AyahCard(ayah: Ayah, modifier: Modifier) {
     Column(
-        modifier.width(400.dp).clip(RoundedCornerShape(12.dp)).background(Surface.copy(alpha = 0.72f))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 14.dp),
+        modifier.width(398.dp).clip(RoundedCornerShape(12.dp)).background(Surface.copy(alpha = 0.72f))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
-        Label(stringResource(R.string.ayah_of_day).uppercase(Locale.getDefault()), 10.sp, Accent, FontWeight.SemiBold, spacing = 2.sp)
+        Label(stringResource(R.string.ayah_of_day).uppercase(Locale.getDefault()), 13.sp, Accent, FontWeight.SemiBold, spacing = 2.sp)
         // Verses are never cut off: longer ones get smaller type.
         val long = ayah.arabic.length > 110
         BasicText(
             ayah.arabic, Modifier.fillMaxWidth().padding(top = 8.dp),
-            TextStyle(color = TextMain, fontSize = if (long) 17.sp else 21.sp, textAlign = TextAlign.Right, textDirection = TextDirection.Rtl),
+            TextStyle(color = TextMain, fontSize = if (long) 22.sp else 27.sp, textAlign = TextAlign.Right, textDirection = TextDirection.Rtl),
         )
         BasicText(
             ayah.translation, Modifier.padding(top = 8.dp),
-            TextStyle(color = TextMain, fontSize = if (ayah.translation.length > 140) 11.sp else 13.sp),
+            TextStyle(color = TextMain, fontSize = if (ayah.translation.length > 150) 15.sp else 17.sp),
         )
-        Label("QS. ${ayah.surah} ${ayah.reference}", 10.sp, TextSoft, modifier = Modifier.padding(top = 8.dp))
+        Label("QS. ${ayah.surah} ${ayah.reference}", 13.sp, TextSoft, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun NowPlayingCard(track: Track, app: App?, modifier: Modifier, onOpen: () -> Unit) {
+    Row(
+        modifier.width(430.dp).height(80.dp).clip(RoundedCornerShape(12.dp)).background(Panel).padding(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Focusable(Modifier.size(117.dp, 66.dp).semantics { contentDescription = track.title }, 8.dp, onOpen) {
+            val picture = track.art ?: app?.image
+            if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = if (track.art != null) ContentScale.Crop else ContentScale.Fit)
+        }
+        Column(Modifier.weight(1f)) {
+            Label(track.title, 14.sp, weight = FontWeight.SemiBold)
+            Label(track.artist.ifEmpty { app?.label.orEmpty() }, 12.sp, TextSoft)
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                IconButton(Icons.Previous, stringResource(R.string.previous), 28.dp) { NowPlaying.previous() }
+                IconButton(if (track.playing) Icons.Pause else Icons.Play, stringResource(R.string.play_pause), 28.dp) { NowPlaying.toggle() }
+                IconButton(Icons.Next, stringResource(R.string.next), 28.dp) { NowPlaying.next() }
+            }
+        }
     }
 }
 
 /** Common focus behaviour: the focused item grows and gets a white ring. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Focusable(modifier: Modifier, corner: Dp, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, content: @Composable BoxScope.(Boolean) -> Unit) {
+private fun Focusable(modifier: Modifier, corner: Dp, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, grow: Float = 1.1f, content: @Composable BoxScope.(Boolean) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(corner)
     Box(
-        modifier.onFocusChanged { focused = it.isFocused }.scale(if (focused) 1.1f else 1f).clip(shape)
+        modifier.onFocusChanged { focused = it.isFocused }.scale(if (focused) grow else 1f).clip(shape)
             .border(2.dp, if (focused) Color.White else Color.Transparent, shape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center,
@@ -349,8 +438,8 @@ private fun Focusable(modifier: Modifier, corner: Dp, onClick: () -> Unit, onLon
 }
 
 @Composable
-private fun Tile(app: App, onOpen: () -> Unit, onMenu: () -> Unit) {
-    Focusable(Modifier.size(115.dp, 64.dp).semantics { contentDescription = app.label }, 8.dp, onOpen, onMenu) {
+private fun Tile(app: App, modifier: Modifier = Modifier, onOpen: () -> Unit, onMenu: () -> Unit) {
+    Focusable(modifier.size(115.dp, 64.dp).semantics { contentDescription = app.label }, 8.dp, onOpen, onMenu) {
         if (app.isBanner) {
             Image(app.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
@@ -394,7 +483,7 @@ private fun Drawer(apps: List<App>, onOpen: (App) -> Unit, onMenu: (App) -> Unit
         ) {
             itemsIndexed(apps) { index, app ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(if (index == 0) Modifier.focusRequester(first) else Modifier) { Tile(app, { onOpen(app) }, { onMenu(app) }) }
+                    Box(if (index == 0) Modifier.focusRequester(first) else Modifier) { Tile(app, onOpen = { onOpen(app) }, onMenu = { onMenu(app) }) }
                     Label(app.label, 10.sp, TextSoft, modifier = Modifier.padding(top = 6.dp))
                 }
             }
@@ -403,19 +492,46 @@ private fun Drawer(apps: List<App>, onOpen: (App) -> Unit, onMenu: (App) -> Unit
 }
 
 @Composable
-private fun DialogBox(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun DialogBox(title: String, onDismiss: () -> Unit, width: Dp = 300.dp, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismiss) {
-        Column(Modifier.width(300.dp).clip(RoundedCornerShape(16.dp)).background(Surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Label(title, 16.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
+        // Set by a fresh press made inside this dialog.
+        var armed by remember { mutableStateOf(false) }
+        val focus = LocalFocusManager.current
+        Column(
+            Modifier.width(width).heightIn(max = 500.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
+                .onPreviewKeyEvent { event ->
+                    if (event.key == Key.DirectionUp || event.key == Key.DirectionDown) {
+                        if (event.type == KeyEventType.KeyDown) {
+                            val up = event.key == Key.DirectionUp
+                            if (!focus.moveFocus(if (up) FocusDirection.Up else FocusDirection.Down)) {
+                                val back = if (up) FocusDirection.Down else FocusDirection.Up
+                                while (focus.moveFocus(back)) Unit
+                            }
+                        }
+                        return@onPreviewKeyEvent true
+                    }
+                    val confirm = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter
+                    if (!confirm) return@onPreviewKeyEvent false
+                    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) armed = true
+                    !armed
+                }
+                .verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Label(title, 16.sp, weight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))
             content()
         }
     }
 }
 
 @Composable
-private fun MenuItem(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Focusable(modifier.fillMaxWidth(), 8.dp, onClick) { focused ->
-        Label(text, 13.sp, if (focused) Color.White else TextMain, modifier = Modifier.fillMaxWidth().background(if (focused) Accent.copy(alpha = 0.35f) else Color.Transparent).padding(horizontal = 14.dp, vertical = 9.dp))
+private fun MenuItem(text: String, modifier: Modifier = Modifier, wrap: Boolean = false, onClick: () -> Unit) {
+    Focusable(modifier.fillMaxWidth(), 8.dp, onClick, grow = 1f) { focused ->
+        BasicText(
+            text, Modifier.fillMaxWidth().background(if (focused) Accent.copy(alpha = 0.35f) else Color.Transparent).padding(horizontal = 14.dp, vertical = 8.dp),
+            TextStyle(color = if (focused) Color.White else TextMain, fontSize = 13.sp),
+            maxLines = if (wrap) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -425,7 +541,7 @@ private fun AppMenu(app: App, isFavourite: Boolean, onDismiss: () -> Unit, onTog
     fun run(action: () -> Unit) = { action(); onDismiss() }
     DialogBox(app.label, onDismiss) {
         LaunchedEffect(Unit) { delay(100); runCatching { first.requestFocus() } }
-        MenuItem(stringResource(if (isFavourite) R.string.unpin else R.string.pin), Modifier.focusRequester(first), run(onToggle))
+        MenuItem(stringResource(if (isFavourite) R.string.unpin else R.string.pin), Modifier.focusRequester(first), onClick = run(onToggle))
         if (isFavourite) {
             MenuItem(stringResource(R.string.move_left), onClick = run { onMove(-1) })
             MenuItem(stringResource(R.string.move_right), onClick = run { onMove(1) })
@@ -436,62 +552,133 @@ private fun AppMenu(app: App, isFavourite: Boolean, onDismiss: () -> Unit, onTog
 }
 
 @Composable
-private fun SettingsDialog(city: City, subuhAngle: Int, onDismiss: () -> Unit, onSubuh: (Int) -> Unit, onCity: (City) -> Unit) {
+private fun SettingsDialog(
+    city: City,
+    subuhAngle: Int,
+    scene: Sky,
+    animate: Boolean,
+    takeHome: Boolean,
+    clock24: Boolean,
+    onDismiss: () -> Unit,
+    onClock24: (Boolean) -> Unit,
+    onTakeHome: (Boolean) -> Unit,
+    onSubuh: (Int) -> Unit,
+    onScene: (Sky) -> Unit,
+    onAnimate: (Boolean) -> Unit,
+    onCity: (City) -> Unit,
+) {
     var name by remember { mutableStateOf(city.name) }
-    var failed by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     fun search() {
         scope.launch {
             val found = withContext(Dispatchers.IO) { OpenMeteo.find(name.trim()) }
             if (found == null) {
-                failed = true
+                message = R.string.city_not_found
             } else {
                 onCity(found)
                 onDismiss()
             }
         }
     }
+    val currentLocation = stringResource(R.string.current_location)
+    fun locate() {
+        message = R.string.locating
+        scope.launch {
+            val found = DeviceLocation.city(context.applicationContext, currentLocation)
+            if (found == null) {
+                message = R.string.location_unavailable
+            } else {
+                onCity(found)
+                onDismiss()
+            }
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) locate() else message = R.string.location_denied
+    }
     val firstItem = remember { FocusRequester() }
     DialogBox(stringResource(R.string.settings), onDismiss) {
         LaunchedEffect(Unit) { delay(100); runCatching { firstItem.requestFocus() } }
-        Label(stringResource(R.string.city), 11.sp, TextSoft)
+        MenuItem(stringResource(R.string.device_location), Modifier.focusRequester(firstItem)) {
+            if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                locate()
+            } else {
+                permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
+        }
         var focused by remember { mutableStateOf(false) }
         BasicTextField(
-            name, { name = it; failed = false },
+            name, { name = it; message = null },
             Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.clip(RoundedCornerShape(8.dp)).background(Color(0xFF1C2530))
-                .border(1.dp, if (focused) Accent else Outline, RoundedCornerShape(8.dp)).padding(12.dp),
+                .border(1.dp, if (focused) Accent else Outline, RoundedCornerShape(8.dp)).padding(10.dp),
             singleLine = true,
             textStyle = TextStyle(TextMain, 14.sp),
             cursorBrush = SolidColor(Accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { search() }),
         )
-        if (failed) Label(stringResource(R.string.city_not_found), 11.sp, Color(0xFFF85A4F))
-        MenuItem(stringResource(R.string.save_city), Modifier.focusRequester(firstItem)) { search() }
+        message?.let { Label(stringResource(it), 11.sp, Color(0xFFF8BA4F)) }
+        MenuItem(stringResource(R.string.save_city)) { search() }
+        MenuItem(stringResource(if (clock24) R.string.clock_24 else R.string.clock_12)) { onClock24(!clock24) }
+        MenuItem(stringResource(skyNames[scene.ordinal])) { onScene(Sky.entries[(scene.ordinal + 1) % Sky.entries.size]) }
+        MenuItem(stringResource(if (animate) R.string.animation_on else R.string.animation_off)) { onAnimate(!animate) }
         MenuItem(stringResource(if (subuhAngle == 20) R.string.subuh_kemenag else R.string.subuh_muhammadiyah)) {
             onSubuh(if (subuhAngle == 20) 18 else 20)
         }
-        MenuItem(stringResource(R.string.default_launcher)) { context.open(Intent(Settings.ACTION_HOME_SETTINGS)) }
+        MenuItem(stringResource(if (takeHome) R.string.use_original else R.string.use_this)) { onTakeHome(!takeHome) }
+        MenuItem(stringResource(R.string.home_button)) { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        MenuItem(stringResource(R.string.notification_access)) { context.open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         MenuItem(stringResource(R.string.system_settings)) { context.open(Intent(Settings.ACTION_SETTINGS)) }
     }
 }
 
-private fun weatherIcon(code: Int) = when (code) {
-    0 -> "☀️"
-    1, 2 -> "⛅"
-    3 -> "☁️"
-    45, 48 -> "🌫️"
-    95, 96, 99 -> "⛈️"
+@Composable
+private fun NoticesDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val notices = NotificationService.notices
+    val first = remember { FocusRequester() }
+    DialogBox(stringResource(R.string.notifications), onDismiss, 440.dp) {
+        LaunchedEffect(Unit) { delay(100); runCatching { first.requestFocus() } }
+        if (!NotificationService.hasAccess(context)) {
+            BasicText(stringResource(R.string.notification_needed), style = TextStyle(TextSoft, 12.sp))
+            MenuItem(stringResource(R.string.notification_access), Modifier.focusRequester(first)) {
+                context.open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }
+        } else if (notices.isEmpty()) {
+            MenuItem(stringResource(R.string.no_notifications), Modifier.focusRequester(first), onClick = onDismiss)
+        } else {
+            notices.forEachIndexed { index, notice ->
+                MenuItem(
+                    if (notice.text.isEmpty()) notice.title else "${notice.title}\n${notice.text}",
+                    if (index == 0) Modifier.focusRequester(first) else Modifier,
+                    wrap = true,
+                ) {
+                    runCatching { notice.open?.send() }
+                    onDismiss()
+                }
+            }
+            if (notices.any { it.clearable }) MenuItem(stringResource(R.string.clear_all)) { NotificationService.clearAll() }
+        }
+    }
+}
+
+private fun weatherIcon(code: Int) = when (conditionOf(code)) {
+    Condition.CLEAR -> "☀️"
+    Condition.PARTLY -> "⛅"
+    Condition.CLOUDY -> "☁️"
+    Condition.FOG -> "🌫️"
+    Condition.STORM -> "⛈️"
     else -> "🌧️"
 }
 
-private fun weatherName(code: Int) = when (code) {
-    0 -> R.string.clear
-    1, 2 -> R.string.partly_cloudy
-    3 -> R.string.cloudy
-    45, 48 -> R.string.fog
-    51, 53, 55, 56, 57 -> R.string.drizzle
-    95, 96, 99 -> R.string.storm
-    else -> R.string.rain
+private fun weatherName(code: Int) = when (conditionOf(code)) {
+    Condition.CLEAR -> R.string.clear
+    Condition.PARTLY -> R.string.partly_cloudy
+    Condition.CLOUDY -> R.string.cloudy
+    Condition.FOG -> R.string.fog
+    Condition.DRIZZLE -> R.string.drizzle
+    Condition.STORM -> R.string.storm
+    Condition.RAIN -> R.string.rain
 }

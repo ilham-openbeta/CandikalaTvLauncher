@@ -35,15 +35,33 @@ class CalendarTest {
     }
 
     @Test
-    fun wallpaperFollowsTheDay() {
-        val times = PrayerTimes.of(date, -7.3305, 110.5084, 7.0)
-        fun at(value: String) = Sky.at(LocalTime.parse(value), times)
-        assertEquals(Sky.NIGHT, at("02:00"))
-        assertEquals(Sky.DAWN, at("04:30"))
-        assertEquals(Sky.MORNING, at("08:00"))
-        assertEquals(Sky.DAY, at("12:00"))
-        assertEquals(Sky.SUNSET, at("16:00"))
-        assertEquals(Sky.NIGHT, at("22:00"))
+    fun sunAndMoonFollowTheDay() {
+        val times = PrayerTimes.of(date, -7.3305, 110.5084, 7.0, elevationMetres = 600.0)
+        val noon = DayCycle.at(11 * 60 + 25, times)
+        assertEquals(0.5f, noon.sun!!, 0.03f)
+        assertEquals(null, noon.moon)
+        assertEquals(0f, noon.darkness, 0f)
+        val midnight = DayCycle.at(0, times)
+        assertEquals(null, midnight.sun)
+        assertTrue(midnight.moon!! in 0.4f..0.6f)
+        assertEquals(1f, midnight.darkness, 0f)
+    }
+
+    @Test
+    fun skyChangesGradually() {
+        val times = PrayerTimes.of(date, -7.3305, 110.5084, 7.0, elevationMetres = 600.0)
+        for (minute in 0 until 24 * 60) {
+            val step = DayCycle.at(minute + 1, times).colors[2].red - DayCycle.at(minute, times).colors[2].red
+            assertTrue("jump at $minute", abs(step) < 0.05f)
+        }
+    }
+
+    @Test
+    fun weatherCodesMapToScenes() {
+        assertEquals(Condition.CLEAR, conditionOf(null))
+        assertEquals(Condition.FOG, conditionOf(45))
+        assertEquals(Condition.RAIN, conditionOf(63))
+        assertEquals(Condition.STORM, conditionOf(95))
     }
 
     @Test

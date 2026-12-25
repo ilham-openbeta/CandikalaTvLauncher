@@ -33,10 +33,22 @@ class Prefs(context: Context) {
             .putString("lat", value.latitude.toString()).putString("lon", value.longitude.toString())
             .putString("elevation", value.elevation.toString()).apply()
 
-    /** Index into [Sky], or -1 to follow the time of day. */
-    var sky: Int
-        get() = store.getInt("sky", -1)
-        set(value) = store.edit().putInt("sky", value).apply()
+        var sky: Sky
+        get() = Sky.entries.firstOrNull { it.name == store.getString("scene", null) } ?: Sky.AUTO
+        set(value) = store.edit().putString("scene", value.name).apply()
+
+    /** Off means the Home button is left to the box's original launcher. */
+    var takeHome: Boolean
+        get() = store.getBoolean("takeHome", true)
+        set(value) = store.edit().putBoolean("takeHome", value).apply()
+
+    var clock24: Boolean
+        get() = store.getBoolean("clock24", true)
+        set(value) = store.edit().putBoolean("clock24", value).apply()
+
+    var animate: Boolean
+        get() = store.getBoolean("animate", true)
+        set(value) = store.edit().putBoolean("animate", value).apply()
 
     var subuhAngle: Int
         get() = store.getInt("subuh", 20)
@@ -98,6 +110,10 @@ object OpenMeteo {
         ).getJSONObject("current")
         Weather(Math.round(current.getDouble("temperature_2m")).toInt(), current.getInt("weather_code"))
     }.getOrNull()
+
+    fun elevation(latitude: Double, longitude: Double): Double = runCatching {
+        get("https://api.open-meteo.com/v1/elevation?latitude=$latitude&longitude=$longitude").getJSONArray("elevation").getDouble(0)
+    }.getOrDefault(0.0)
 
     fun find(name: String): City? = runCatching {
         val first = get(

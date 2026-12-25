@@ -66,20 +66,20 @@ object NowPlaying {
 
     private fun choose() {
         // A session that is playing wins over a paused one.
-        val described = controllers.filter { title(it.metadata) != null }
-        val chosen = described.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-            ?: described.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PAUSED }
+        val playing = controllers.filter { it.playbackState?.state in setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING) }
+        val chosen = playing.firstOrNull { title(it.metadata) != null } ?: playing.firstOrNull()
+            ?: controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PAUSED && title(it.metadata) != null }
         current = chosen
         val metadata = chosen?.metadata
-        track = if (chosen == null || metadata == null) {
+        track = if (chosen == null) {
             null
         } else {
             Track(
                 chosen.packageName,
-                title(metadata)!!,
-                metadata.getText(MediaMetadata.METADATA_KEY_ARTIST)?.toString()
-                    ?: metadata.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)?.toString().orEmpty(),
-                art(metadata)?.asImageBitmap(),
+                title(metadata).orEmpty(),
+                metadata?.getText(MediaMetadata.METADATA_KEY_ARTIST)?.toString()
+                    ?: metadata?.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)?.toString().orEmpty(),
+                metadata?.let(::art)?.asImageBitmap(),
                 chosen.playbackState?.state == PlaybackState.STATE_PLAYING,
                 chosen.sessionActivity,
             )

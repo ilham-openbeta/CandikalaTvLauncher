@@ -35,11 +35,15 @@ class NotificationService : NotificationListenerService() {
     private fun refresh() {
         val active = runCatching { activeNotifications.orEmpty() }.getOrDefault(emptyArray())
         // Android TV announces a picture-in-picture window with a system notification that opens its controls.
-        pictureInPicture = active.firstOrNull {
-            it.packageName == "com.android.systemui" && it.notification.channelId.orEmpty().contains("PIP", ignoreCase = true)
-        }?.notification?.contentIntent
-        notices = active.mapNotNull(::notice)
+        val window = active.firstOrNull(::isPictureInPicture)?.notification
+        pictureInPicture = window?.contentIntent
+        pictureInPictureTitle = window?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        // The window has its own card and button, so it is not listed again under the bell.
+        notices = active.filterNot(::isPictureInPicture).mapNotNull(::notice)
     }
+
+    private fun isPictureInPicture(source: StatusBarNotification) =
+        source.packageName == "com.android.systemui" && source.notification.channelId.orEmpty().contains("PIP", ignoreCase = true)
 
     private fun notice(source: StatusBarNotification): Notice? {
         val notification = source.notification
@@ -55,6 +59,9 @@ class NotificationService : NotificationListenerService() {
         var notices by mutableStateOf(emptyList<Notice>())
             private set
         var pictureInPicture by mutableStateOf<PendingIntent?>(null)
+            private set
+
+        var pictureInPictureTitle by mutableStateOf<String?>(null)
             private set
 
         /** Opens the controls of the picture-in-picture window; false when there is none. */

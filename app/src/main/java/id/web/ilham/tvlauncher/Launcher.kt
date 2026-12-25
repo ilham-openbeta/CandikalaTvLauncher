@@ -194,10 +194,15 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         } else {
             Header(now, city, weather, subuhAngle, clock24)
             ayah?.let { AyahCard(it, Modifier.align(Alignment.TopEnd).padding(top = 110.dp, end = 57.dp)) }
-            NowPlaying.track?.let { track ->
-                val app = byName[track.packageName]
-                NowPlayingCard(track, app, Modifier.padding(start = 60.dp, top = 290.dp)) {
-                    if (runCatching { track.open?.send() != null }.getOrDefault(false).not()) app?.let { context.open(it.intent) }
+            val track = NowPlaying.track
+            val floating = NotificationService.pictureInPicture != null
+            if (track != null || floating) {
+                val app = track?.let { byName[it.packageName] }
+                NowPlayingCard(track, app, floating, Modifier.padding(start = 60.dp, top = 300.dp)) {
+                    // With a floating window, selecting the preview opens its controls.
+                    if (!NotificationService.showPictureInPicture() && track != null) {
+                        if (runCatching { track.open?.send() != null }.getOrDefault(false).not()) app?.let { context.open(it.intent) }
+                    }
                 }
             }
             Box(
@@ -227,16 +232,16 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             // The dock holds the pinned apps and scrolls when there are more than fit.
             LazyRow(
                 state = dockState,
-                modifier = Modifier.padding(start = 57.dp, top = 377.dp).width((115 * COLUMNS + 23 * (COLUMNS - 1) + 30).dp)
-                    .clip(RoundedCornerShape(36.dp)).background(Color.Black.copy(alpha = 0.25f))
-                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(36.dp)),
-                contentPadding = PaddingValues(horizontal = 15.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(23.dp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 428.dp).width((100 * COLUMNS + 18 * (COLUMNS - 1) + 26).dp)
+                    .clip(RoundedCornerShape(30.dp)).background(Color.Black.copy(alpha = 0.25f))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(30.dp)),
+                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 11.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 item { DrawerTile(Modifier.focusRequester(first)) { drawerOpen = true } }
                 items(dock, key = { it.packageName }) { app ->
                     val requester = dockFocus.getOrPut(app.packageName) { FocusRequester() }
-                    Tile(app, Modifier.focusRequester(requester), onOpen = { context.open(app.intent) }, onMenu = { menuFor = app })
+                    Tile(app, Modifier.focusRequester(requester), 100.dp, onOpen = { context.open(app.intent) }, onMenu = { menuFor = app })
                 }
             }
         }
@@ -401,23 +406,32 @@ private fun AyahCard(ayah: Ayah, modifier: Modifier) {
 }
 
 @Composable
-private fun NowPlayingCard(track: Track, app: App?, modifier: Modifier, onOpen: () -> Unit) {
+private fun NowPlayingCard(track: Track?, app: App?, floating: Boolean, modifier: Modifier, onOpen: () -> Unit) {
+    val title = track?.title?.ifEmpty { null } ?: app?.label ?: NotificationService.pictureInPictureTitle ?: stringResource(R.string.pip)
+    val detail = if (track == null) stringResource(R.string.pip_window) else track.artist.ifEmpty { app?.label.orEmpty() }
     Row(
         modifier.width(430.dp).height(80.dp).clip(RoundedCornerShape(12.dp)).background(Panel).padding(7.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Focusable(Modifier.size(117.dp, 66.dp).semantics { contentDescription = track.title }, 8.dp, onOpen) {
-            val picture = track.art ?: app?.image
-            if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = if (track.art != null) ContentScale.Crop else ContentScale.Fit)
+        Focusable(Modifier.size(117.dp, 66.dp).semantics { contentDescription = title }, 8.dp, onOpen) {
+            val picture = track?.art ?: app?.image
+            if (picture != null) {
+                Image(picture, null, Modifier.fillMaxSize(), contentScale = if (track?.art != null) ContentScale.Crop else ContentScale.Fit)
+            } else {
+                Icon(Icons.Pip, 32.dp)
+            }
         }
         Column(Modifier.weight(1f)) {
-            Label(track.title, 14.sp, weight = FontWeight.SemiBold)
-            Label(track.artist.ifEmpty { app?.label.orEmpty() }, 12.sp, TextSoft)
+            Label(title, 14.sp, weight = FontWeight.SemiBold)
+            Label(detail, 12.sp, TextSoft)
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                IconButton(Icons.Previous, stringResource(R.string.previous), 28.dp) { NowPlaying.previous() }
-                IconButton(if (track.playing) Icons.Pause else Icons.Play, stringResource(R.string.play_pause), 28.dp) { NowPlaying.toggle() }
-                IconButton(Icons.Next, stringResource(R.string.next), 28.dp) { NowPlaying.next() }
+                if (track != null) {
+                    IconButton(Icons.Previous, stringResource(R.string.previous), 28.dp) { NowPlaying.previous() }
+                    IconButton(if (track.playing) Icons.Pause else Icons.Play, stringResource(R.string.play_pause), 28.dp) { NowPlaying.toggle() }
+                    IconButton(Icons.Next, stringResource(R.string.next), 28.dp) { NowPlaying.next() }
+                }
+                if (floating) IconButton(Icons.Pip, stringResource(R.string.pip), 28.dp) { NotificationService.showPictureInPicture() }
             }
         }
     }
@@ -438,8 +452,8 @@ private fun Focusable(modifier: Modifier, corner: Dp, onClick: () -> Unit, onLon
 }
 
 @Composable
-private fun Tile(app: App, modifier: Modifier = Modifier, onOpen: () -> Unit, onMenu: () -> Unit) {
-    Focusable(modifier.size(115.dp, 64.dp).semantics { contentDescription = app.label }, 8.dp, onOpen, onMenu) {
+private fun Tile(app: App, modifier: Modifier = Modifier, width: Dp = 115.dp, onOpen: () -> Unit, onMenu: () -> Unit) {
+    Focusable(modifier.size(width, width * 9 / 16).semantics { contentDescription = app.label }, 8.dp, onOpen, onMenu) {
         if (app.isBanner) {
             Image(app.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
@@ -453,7 +467,7 @@ private fun Tile(app: App, modifier: Modifier = Modifier, onOpen: () -> Unit, on
 
 @Composable
 private fun DrawerTile(modifier: Modifier, onClick: () -> Unit) {
-    Focusable(modifier.size(115.dp, 64.dp), 8.dp, onClick) {
+    Focusable(modifier.size(100.dp, 56.dp), 8.dp, onClick) {
         Row(
             Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Surface, Color(0xFF213349), Color(0xFF0F60BD)))),
             verticalAlignment = Alignment.CenterVertically,

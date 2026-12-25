@@ -85,4 +85,5 @@
     <string name="use_this">Use Sunset Launcher for Home</string>
     <string name="clock_24">Clock: 24-hour</string>
     <string name="clock_12">Clock: 12-hour</string>
+    <string name="pip_window">Picture-in-picture window</string>
 </resources>

@@ -33,10 +33,6 @@ class Prefs(context: Context) {
             .putString("lat", value.latitude.toString()).putString("lon", value.longitude.toString())
             .putString("elevation", value.elevation.toString()).apply()
 
-        var sky: Sky
-        get() = Sky.entries.firstOrNull { it.name == store.getString("scene", null) } ?: Sky.AUTO
-        set(value) = store.edit().putString("scene", value.name).apply()
-
     /** Off means the Home button is left to the box's original launcher. */
     var takeHome: Boolean
         get() = store.getBoolean("takeHome", true)
@@ -45,10 +41,6 @@ class Prefs(context: Context) {
     var clock24: Boolean
         get() = store.getBoolean("clock24", true)
         set(value) = store.edit().putBoolean("clock24", value).apply()
-
-    var animate: Boolean
-        get() = store.getBoolean("animate", true)
-        set(value) = store.edit().putBoolean("animate", value).apply()
 
     var subuhAngle: Int
         get() = store.getInt("subuh", 20)

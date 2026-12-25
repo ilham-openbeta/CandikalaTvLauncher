@@ -54,12 +54,6 @@
         <item>Zulhijah</item>
     </string-array>
     <string name="ayah_of_day">Ayat hari ini</string>
-    <string name="sky_auto">Wallpaper: mengikuti waktu</string>
-    <string name="sky_dawn">Wallpaper: fajar</string>
-    <string name="sky_morning">Wallpaper: pagi</string>
-    <string name="sky_day">Wallpaper: siang</string>
-    <string name="sky_sunset">Wallpaper: senja</string>
-    <string name="sky_night">Wallpaper: malam</string>
     <string name="subuh_kemenag">Subuh: Kemenag (20°)</string>
     <string name="subuh_muhammadiyah">Subuh: Muhammadiyah (18°)</string>
     <string name="home_service">Membuka Sunset Launcher saat tombol Home ditekan. Hanya membaca tombol remote dan tidak mengumpulkan apa pun.</string>
@@ -73,8 +67,6 @@
     <string name="locating">Mencari lokasi…</string>
     <string name="location_unavailable">Perangkat ini tidak punya lokasi. Aktifkan lokasi jaringan, atau ketik nama kota.</string>
     <string name="location_denied">Izin lokasi tidak diberikan</string>
-    <string name="animation_on">Animasi: aktif</string>
-    <string name="animation_off">Animasi: nonaktif</string>
     <string name="home_button">Tombol Home (aksesibilitas)</string>
     <string name="pip">Kontrol gambar dalam gambar</string>
     <string name="boost">Bersihkan memori</string>
@@ -91,4 +83,5 @@
     <string name="use_original_confirm">Ya, pakai launcher asli</string>
     <string name="location_menu">Lokasi: %1$s</string>
     <string name="location">Lokasi</string>
+    <string name="permissions">Izin</string>
 </resources>

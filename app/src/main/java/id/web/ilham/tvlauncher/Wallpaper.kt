@@ -35,10 +35,9 @@ private class Spot(val x: Float, val y: Float, val z: Float)
  * only while drawing, so a new frame repaints the canvas without recomposing the screen.
  */
 @Composable
-fun Wallpaper(state: SkyState, condition: Condition, moonDay: Int, animate: Boolean) {
+fun Wallpaper(state: SkyState, condition: Condition, moonDay: Int) {
     var seconds by remember { mutableFloatStateOf(20f) }
-    LaunchedEffect(animate) {
-        if (!animate) return@LaunchedEffect
+    LaunchedEffect(Unit) {
         var last = 0L
         while (true) {
             withFrameMillis { now ->

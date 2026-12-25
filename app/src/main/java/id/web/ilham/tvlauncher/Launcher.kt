@@ -91,11 +91,12 @@ private fun Label(text: String, size: TextUnit, color: Color = TextMain, weight:
 @Composable
 fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     var city by remember { mutableStateOf(prefs.city) }
-    var scene by remember { mutableStateOf(prefs.sky) }
-    var animate by remember { mutableStateOf(prefs.animate) }
     var clock24 by remember { mutableStateOf(prefs.clock24) }
     var takeHome by remember { mutableStateOf(prefs.takeHome) }
     var confirmOriginal by remember { mutableStateOf(false) }
+    var permissionsOpen by remember { mutableStateOf(false) }
+    // The settings entry to focus, so returning from a submenu lands where it was opened.
+    var settingsFocus by remember { mutableIntStateOf(R.string.location_menu) }
     var noticesOpen by remember { mutableStateOf(false) }
     var subuhAngle by remember { mutableIntStateOf(prefs.subuhAngle) }
     var ayah by remember { mutableStateOf<Ayah?>(null) }
@@ -137,7 +138,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     val todayTimes = remember(today, city, subuhAngle) {
         PrayerTimes.of(today, city.latitude, city.longitude, offset, subuhAngle.toDouble(), city.elevation)
     }
-    val sky = DayCycle.at(scene.fixedMinute ?: DayCycle.minuteOf(now.toLocalTime()), todayTimes)
+    val sky = DayCycle.at(DayCycle.minuteOf(now.toLocalTime()), todayTimes)
 
     val byName = remember(apps) { apps.associateBy { it.packageName } }
     val chosen = favourites ?: Apps.defaultFavourites(apps)
@@ -173,6 +174,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         menuFor = null
         settingsOpen = false
         locationOpen = false
+        permissionsOpen = false
+        confirmOriginal = false
         noticesOpen = false
         dockState.scrollToItem(0)
         delay(50)
@@ -192,7 +195,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     BackHandler { drawerOpen = false }
 
     Box(Modifier.fillMaxSize()) {
-        Wallpaper(sky, conditionOf(weather?.code), Hijri.of(today).day, animate)
+        Wallpaper(sky, conditionOf(weather?.code), Hijri.of(today).day)
         if (drawerOpen) {
             Drawer(apps, onOpen = { context.open(it.intent) }, onMenu = { menuFor = it })
         } else {
@@ -230,7 +233,10 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                             }
                         }
                     }
-                    IconButton(Icons.Gear, stringResource(R.string.settings)) { settingsOpen = true }
+                    IconButton(Icons.Gear, stringResource(R.string.settings)) {
+                        settingsFocus = R.string.location_menu
+                        settingsOpen = true
+                    }
                 }
             }
             // The dock holds the pinned apps and scrolls when there are more than fit.
@@ -276,7 +282,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     }
     if (settingsOpen) {
         SettingsDialog(
-            city, subuhAngle, scene, animate, takeHome, clock24, onDismiss = { settingsOpen = false },
+            city, subuhAngle, takeHome, clock24, settingsFocus, onDismiss = { settingsOpen = false },
             onClock24 = {
                 clock24 = it
                 prefs.clock24 = it
@@ -288,6 +294,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                 } else {
                     // Easy to pick by mistake and it looks like Home broke, so ask first.
                     settingsOpen = false
+                    settingsFocus = R.string.use_original
                     confirmOriginal = true
                 }
             },
@@ -295,17 +302,15 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                 subuhAngle = it
                 prefs.subuhAngle = it
             },
-            onScene = {
-                scene = it
-                prefs.sky = it
-            },
-            onAnimate = {
-                animate = it
-                prefs.animate = it
-            },
             onLocation = {
                 settingsOpen = false
+                settingsFocus = R.string.location_menu
                 locationOpen = true
+            },
+            onPermissions = {
+                settingsOpen = false
+                settingsFocus = R.string.permissions
+                permissionsOpen = true
             },
         )
     }
@@ -324,9 +329,20 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             locationOpen = false
         }
     }
+    if (permissionsOpen) {
+        PermissionsDialog {
+            permissionsOpen = false
+            settingsOpen = true
+        }
+    }
     if (noticesOpen) NoticesDialog { noticesOpen = false }
     if (confirmOriginal) {
-        ConfirmOriginalDialog(onDismiss = { confirmOriginal = false }) {
+        // Cancel and Back both return to the settings menu.
+        val back = {
+            confirmOriginal = false
+            settingsOpen = true
+        }
+        ConfirmOriginalDialog(onDismiss = back) {
             confirmOriginal = false
             takeHome = false
             prefs.takeHome = false
@@ -410,8 +426,6 @@ private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle
         Label(stringResource(if (hijri.official) R.string.source else R.string.source_estimate), 11.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
-
-private val skyNames = listOf(R.string.sky_auto, R.string.sky_dawn, R.string.sky_morning, R.string.sky_day, R.string.sky_sunset, R.string.sky_night)
 
 @Composable
 private fun AyahCard(ayah: Ayah, modifier: Modifier) {
@@ -604,33 +618,40 @@ private fun AppMenu(app: App, isFavourite: Boolean, onDismiss: () -> Unit, onTog
 private fun SettingsDialog(
     city: City,
     subuhAngle: Int,
-    scene: Sky,
-    animate: Boolean,
     takeHome: Boolean,
     clock24: Boolean,
+    focus: Int,
     onDismiss: () -> Unit,
     onClock24: (Boolean) -> Unit,
     onTakeHome: (Boolean) -> Unit,
     onSubuh: (Int) -> Unit,
-    onScene: (Sky) -> Unit,
-    onAnimate: (Boolean) -> Unit,
     onLocation: () -> Unit,
+    onPermissions: () -> Unit,
 ) {
     val context = LocalContext.current
-    val firstItem = remember { FocusRequester() }
+    val start = remember { FocusRequester() }
+    fun entry(id: Int) = if (id == focus) Modifier.focusRequester(start) else Modifier
     DialogBox(stringResource(R.string.settings), onDismiss) {
-        LaunchedEffect(Unit) { delay(100); runCatching { firstItem.requestFocus() } }
-        MenuItem(stringResource(R.string.location_menu, city.name), Modifier.focusRequester(firstItem), onClick = onLocation)
+        LaunchedEffect(Unit) { delay(100); runCatching { start.requestFocus() } }
+        MenuItem(stringResource(R.string.location_menu, city.name), entry(R.string.location_menu), onClick = onLocation)
         MenuItem(stringResource(if (clock24) R.string.clock_24 else R.string.clock_12)) { onClock24(!clock24) }
-        MenuItem(stringResource(skyNames[scene.ordinal])) { onScene(Sky.entries[(scene.ordinal + 1) % Sky.entries.size]) }
-        MenuItem(stringResource(if (animate) R.string.animation_on else R.string.animation_off)) { onAnimate(!animate) }
         MenuItem(stringResource(if (subuhAngle == 20) R.string.subuh_kemenag else R.string.subuh_muhammadiyah)) {
             onSubuh(if (subuhAngle == 20) 18 else 20)
         }
-        MenuItem(stringResource(if (takeHome) R.string.use_original else R.string.use_this)) { onTakeHome(!takeHome) }
-        MenuItem(stringResource(R.string.home_button)) { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        MenuItem(stringResource(R.string.notification_access)) { context.open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        MenuItem(stringResource(if (takeHome) R.string.use_original else R.string.use_this), entry(R.string.use_original)) { onTakeHome(!takeHome) }
+        MenuItem(stringResource(R.string.permissions), entry(R.string.permissions), onClick = onPermissions)
         MenuItem(stringResource(R.string.system_settings)) { context.open(Intent(Settings.ACTION_SETTINGS)) }
+    }
+}
+
+@Composable
+private fun PermissionsDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val first = remember { FocusRequester() }
+    DialogBox(stringResource(R.string.permissions), onDismiss) {
+        LaunchedEffect(Unit) { delay(100); runCatching { first.requestFocus() } }
+        MenuItem(stringResource(R.string.home_button), Modifier.focusRequester(first)) { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        MenuItem(stringResource(R.string.notification_access)) { context.open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
     }
 }
 

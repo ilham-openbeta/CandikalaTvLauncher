@@ -4,11 +4,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import java.time.LocalTime
 
-/** What the wallpaper setting can show: follow the clock, or stay at one time of day. */
-enum class Sky(val fixedMinute: Int?) {
-    AUTO(null), DAWN(5 * 60 + 15), MORNING(8 * 60), DAY(12 * 60), SUNSET(17 * 60 + 25), NIGHT(22 * 60),
-}
-
 data class SkyState(
     /** Gradient from the top of the screen down. */
     val colors: List<Color>,

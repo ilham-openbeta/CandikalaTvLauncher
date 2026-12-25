@@ -54,12 +54,6 @@
         <item>Dhu al-Hijjah</item>
     </string-array>
     <string name="ayah_of_day">Ayah of the day</string>
-    <string name="sky_auto">Wallpaper: follows the time</string>
-    <string name="sky_dawn">Wallpaper: dawn</string>
-    <string name="sky_morning">Wallpaper: morning</string>
-    <string name="sky_day">Wallpaper: day</string>
-    <string name="sky_sunset">Wallpaper: sunset</string>
-    <string name="sky_night">Wallpaper: night</string>
     <string name="subuh_kemenag">Subuh: Kemenag (20°)</string>
     <string name="subuh_muhammadiyah">Subuh: Muhammadiyah (18°)</string>
     <string name="home_service">Opens Sunset Launcher when the Home button is pressed. It reads remote key presses only and collects nothing.</string>
@@ -73,8 +67,6 @@
     <string name="locating">Finding location…</string>
     <string name="location_unavailable">This device has no location. Turn on network location, or type a city.</string>
     <string name="location_denied">Location permission was not given</string>
-    <string name="animation_on">Animation: on</string>
-    <string name="animation_off">Animation: off</string>
     <string name="home_button">Home button (accessibility)</string>
     <string name="pip">Picture-in-picture controls</string>
     <string name="boost">Boost</string>
@@ -91,4 +83,5 @@
     <string name="use_original_confirm">Yes, use the original</string>
     <string name="location_menu">Location: %1$s</string>
     <string name="location">Location</string>
+    <string name="permissions">Permissions</string>
 </resources>

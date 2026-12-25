@@ -89,4 +89,6 @@
     <string name="use_original_explained">Home will open the original launcher. To switch back, open Sunset Launcher from the app list and change it in Settings.</string>
     <string name="cancel">Cancel</string>
     <string name="use_original_confirm">Yes, use the original</string>
+    <string name="location_menu">Location: %1$s</string>
+    <string name="location">Location</string>
 </resources>

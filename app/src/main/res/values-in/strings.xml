@@ -89,4 +89,6 @@
     <string name="use_original_explained">Tombol Home akan membuka launcher asli. Untuk kembali, buka Sunset Launcher dari daftar aplikasi lalu ubah di Setelan.</string>
     <string name="cancel">Batal</string>
     <string name="use_original_confirm">Ya, pakai launcher asli</string>
+    <string name="location_menu">Lokasi: %1$s</string>
+    <string name="location">Lokasi</string>
 </resources>

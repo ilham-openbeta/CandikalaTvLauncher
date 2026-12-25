@@ -23,7 +23,8 @@ class HomeButtonService : AccessibilityService() {
         if (event.action == KeyEvent.ACTION_UP) {
             // Holding Home, or pressing it twice, opens the picture-in-picture controls.
             val held = event.eventTime - event.downTime >= 500
-            val twice = event.eventTime - lastHomeUp < 600
+            // The pause between the presses, so a slow release does not count against it.
+            val twice = event.downTime - lastHomeUp < 600
             lastHomeUp = event.eventTime
             if (!(held || twice) || !NotificationService.showPictureInPicture()) openLauncher()
         }

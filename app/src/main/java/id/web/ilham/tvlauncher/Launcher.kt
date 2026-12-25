@@ -39,6 +39,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
@@ -102,6 +103,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     var drawerOpen by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<App?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var locationOpen by remember { mutableStateOf(false) }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     var weather by remember { mutableStateOf<Weather?>(null) }
     val context = LocalContext.current
@@ -170,6 +172,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         drawerOpen = false
         menuFor = null
         settingsOpen = false
+        locationOpen = false
         noticesOpen = false
         dockState.scrollToItem(0)
         delay(50)
@@ -300,10 +303,25 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                 animate = it
                 prefs.animate = it
             },
+            onLocation = {
+                settingsOpen = false
+                locationOpen = true
+            },
+        )
+    }
+    if (locationOpen) {
+        // Back returns to the settings menu; choosing a place closes it.
+        LocationDialog(
+            city,
+            onDismiss = {
+                locationOpen = false
+                settingsOpen = true
+            },
         ) {
             city = it
             prefs.city = it
             weather = null
+            locationOpen = false
         }
     }
     if (noticesOpen) NoticesDialog { noticesOpen = false }
@@ -550,13 +568,19 @@ private fun DialogBox(title: String, onDismiss: () -> Unit, width: Dp = 300.dp, 
 }
 
 @Composable
-private fun MenuItem(text: String, modifier: Modifier = Modifier, wrap: Boolean = false, onClick: () -> Unit) {
+private fun MenuItem(text: String, modifier: Modifier = Modifier, wrap: Boolean = false, icon: ImageBitmap? = null, onClick: () -> Unit) {
     Focusable(modifier.fillMaxWidth(), 8.dp, onClick, grow = 1f) { focused ->
-        BasicText(
-            text, Modifier.fillMaxWidth().background(if (focused) Accent.copy(alpha = 0.35f) else Color.Transparent).padding(horizontal = 14.dp, vertical = 8.dp),
-            TextStyle(color = if (focused) Color.White else TextMain, fontSize = 13.sp),
-            maxLines = if (wrap) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            Modifier.fillMaxWidth().background(if (focused) Accent.copy(alpha = 0.35f) else Color.Transparent).padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (icon != null) Image(icon, null, Modifier.size(32.dp))
+            BasicText(
+                text, Modifier.weight(1f),
+                TextStyle(color = if (focused) Color.White else TextMain, fontSize = 13.sp),
+                maxLines = if (wrap) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -590,8 +614,28 @@ private fun SettingsDialog(
     onSubuh: (Int) -> Unit,
     onScene: (Sky) -> Unit,
     onAnimate: (Boolean) -> Unit,
-    onCity: (City) -> Unit,
+    onLocation: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val firstItem = remember { FocusRequester() }
+    DialogBox(stringResource(R.string.settings), onDismiss) {
+        LaunchedEffect(Unit) { delay(100); runCatching { firstItem.requestFocus() } }
+        MenuItem(stringResource(R.string.location_menu, city.name), Modifier.focusRequester(firstItem), onClick = onLocation)
+        MenuItem(stringResource(if (clock24) R.string.clock_24 else R.string.clock_12)) { onClock24(!clock24) }
+        MenuItem(stringResource(skyNames[scene.ordinal])) { onScene(Sky.entries[(scene.ordinal + 1) % Sky.entries.size]) }
+        MenuItem(stringResource(if (animate) R.string.animation_on else R.string.animation_off)) { onAnimate(!animate) }
+        MenuItem(stringResource(if (subuhAngle == 20) R.string.subuh_kemenag else R.string.subuh_muhammadiyah)) {
+            onSubuh(if (subuhAngle == 20) 18 else 20)
+        }
+        MenuItem(stringResource(if (takeHome) R.string.use_original else R.string.use_this)) { onTakeHome(!takeHome) }
+        MenuItem(stringResource(R.string.home_button)) { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        MenuItem(stringResource(R.string.notification_access)) { context.open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        MenuItem(stringResource(R.string.system_settings)) { context.open(Intent(Settings.ACTION_SETTINGS)) }
+    }
+}
+
+@Composable
+private fun LocationDialog(city: City, onDismiss: () -> Unit, onCity: (City) -> Unit) {
     var name by remember { mutableStateOf(city.name) }
     var message by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
@@ -603,7 +647,6 @@ private fun SettingsDialog(
                 message = R.string.city_not_found
             } else {
                 onCity(found)
-                onDismiss()
             }
         }
     }
@@ -616,7 +659,6 @@ private fun SettingsDialog(
                 message = R.string.location_unavailable
             } else {
                 onCity(found)
-                onDismiss()
             }
         }
     }
@@ -624,7 +666,7 @@ private fun SettingsDialog(
         if (granted) locate() else message = R.string.location_denied
     }
     val firstItem = remember { FocusRequester() }
-    DialogBox(stringResource(R.string.settings), onDismiss) {
+    DialogBox(stringResource(R.string.location), onDismiss) {
         LaunchedEffect(Unit) { delay(100); runCatching { firstItem.requestFocus() } }
         MenuItem(stringResource(R.string.device_location), Modifier.focusRequester(firstItem)) {
             if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
@@ -646,16 +688,6 @@ private fun SettingsDialog(
         )
         message?.let { Label(stringResource(it), 11.sp, Color(0xFFF8BA4F)) }
         MenuItem(stringResource(R.string.save_city)) { search() }
-        MenuItem(stringResource(if (clock24) R.string.clock_24 else R.string.clock_12)) { onClock24(!clock24) }
-        MenuItem(stringResource(skyNames[scene.ordinal])) { onScene(Sky.entries[(scene.ordinal + 1) % Sky.entries.size]) }
-        MenuItem(stringResource(if (animate) R.string.animation_on else R.string.animation_off)) { onAnimate(!animate) }
-        MenuItem(stringResource(if (subuhAngle == 20) R.string.subuh_kemenag else R.string.subuh_muhammadiyah)) {
-            onSubuh(if (subuhAngle == 20) 18 else 20)
-        }
-        MenuItem(stringResource(if (takeHome) R.string.use_original else R.string.use_this)) { onTakeHome(!takeHome) }
-        MenuItem(stringResource(R.string.home_button)) { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        MenuItem(stringResource(R.string.notification_access)) { context.open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-        MenuItem(stringResource(R.string.system_settings)) { context.open(Intent(Settings.ACTION_SETTINGS)) }
     }
 }
 
@@ -690,6 +722,7 @@ private fun NoticesDialog(onDismiss: () -> Unit) {
                     if (notice.text.isEmpty()) notice.title else "${notice.title}\n${notice.text}",
                     if (index == 0) Modifier.focusRequester(first) else Modifier,
                     wrap = true,
+                    icon = notice.icon,
                 ) {
                     runCatching { notice.open?.send() }
                     onDismiss()

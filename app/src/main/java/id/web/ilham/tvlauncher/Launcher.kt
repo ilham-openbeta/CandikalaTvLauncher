@@ -97,6 +97,12 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     var takeHome by remember { mutableStateOf(prefs.takeHome) }
     var confirmOriginal by remember { mutableStateOf(false) }
     var permissionsOpen by remember { mutableStateOf(false) }
+    // Many players stop a moment after they leave the screen, so their card waits until they have stayed.
+    var settledResume by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(resumes) {
+        delay(3_000)
+        settledResume = resumes
+    }
     // The settings entry to focus, so returning from a submenu lands where it was opened.
     var settingsFocus by remember { mutableIntStateOf(R.string.location_menu) }
     var noticesOpen by remember { mutableStateOf(false) }
@@ -203,8 +209,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         } else {
             Header(now, city, weather, subuhAngle, clock24)
             ayah?.let { AyahCard(it, Modifier.align(Alignment.TopEnd).padding(top = 110.dp, end = 57.dp)) }
-            val track = NowPlaying.track
             val floating = NotificationService.pictureInPicture != null
+            val track = NowPlaying.track.takeIf { floating || settledResume == resumes }
             if (track != null || floating) {
                 val app = track?.let { byName[it.packageName] }
                 NowPlayingCard(track, app, floating, Modifier.padding(start = 60.dp, top = 265.dp), onClose = {

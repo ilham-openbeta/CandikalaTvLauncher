@@ -86,4 +86,7 @@
     <string name="clock_24">Clock: 24-hour</string>
     <string name="clock_12">Clock: 12-hour</string>
     <string name="pip_window">Picture-in-picture window</string>
+    <string name="use_original_explained">Home will open the original launcher. To switch back, open Sunset Launcher from the app list and change it in Settings.</string>
+    <string name="cancel">Cancel</string>
+    <string name="use_original_confirm">Yes, use the original</string>
 </resources>

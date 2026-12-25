@@ -94,6 +94,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     var animate by remember { mutableStateOf(prefs.animate) }
     var clock24 by remember { mutableStateOf(prefs.clock24) }
     var takeHome by remember { mutableStateOf(prefs.takeHome) }
+    var confirmOriginal by remember { mutableStateOf(false) }
     var noticesOpen by remember { mutableStateOf(false) }
     var subuhAngle by remember { mutableIntStateOf(prefs.subuhAngle) }
     var ayah by remember { mutableStateOf<Ayah?>(null) }
@@ -278,11 +279,13 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                 prefs.clock24 = it
             },
             onTakeHome = { take ->
-                takeHome = take
-                prefs.takeHome = take
-                if (!take) {
+                if (take) {
+                    takeHome = true
+                    prefs.takeHome = true
+                } else {
+                    // Easy to pick by mistake and it looks like Home broke, so ask first.
                     settingsOpen = false
-                    context.open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(ORIGINAL_LAUNCHER))
+                    confirmOriginal = true
                 }
             },
             onSubuh = {
@@ -304,6 +307,14 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         }
     }
     if (noticesOpen) NoticesDialog { noticesOpen = false }
+    if (confirmOriginal) {
+        ConfirmOriginalDialog(onDismiss = { confirmOriginal = false }) {
+            confirmOriginal = false
+            takeHome = false
+            prefs.takeHome = false
+            context.open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(ORIGINAL_LAUNCHER))
+        }
+    }
 }
 
 private fun Context.open(intent: Intent) {
@@ -645,6 +656,17 @@ private fun SettingsDialog(
         MenuItem(stringResource(R.string.home_button)) { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         MenuItem(stringResource(R.string.notification_access)) { context.open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         MenuItem(stringResource(R.string.system_settings)) { context.open(Intent(Settings.ACTION_SETTINGS)) }
+    }
+}
+
+@Composable
+private fun ConfirmOriginalDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val cancel = remember { FocusRequester() }
+    DialogBox(stringResource(R.string.use_original), onDismiss) {
+        LaunchedEffect(Unit) { delay(100); runCatching { cancel.requestFocus() } }
+        BasicText(stringResource(R.string.use_original_explained), Modifier.padding(bottom = 8.dp), TextStyle(TextSoft, 13.sp))
+        MenuItem(stringResource(R.string.cancel), Modifier.focusRequester(cancel), onClick = onDismiss)
+        MenuItem(stringResource(R.string.use_original_confirm), onClick = onConfirm)
     }
 }
 

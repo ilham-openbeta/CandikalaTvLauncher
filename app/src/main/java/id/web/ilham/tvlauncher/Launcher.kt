@@ -14,6 +14,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -37,6 +38,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -212,8 +214,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                     NotificationService.closePictureInPicture()
                     AppCloser.close(context, setOfNotNull(window, track?.packageName))
                 }) {
-                    // With a floating window, selecting the preview opens its controls.
-                    if (!PipControls.open(context) && track != null) {
+                    if (!NotificationService.expandPictureInPicture() && track != null) {
                         if (runCatching { track.open?.send() != null }.getOrDefault(false).not()) app?.let { context.open(it.intent) }
                     }
                 }
@@ -250,7 +251,14 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                 state = dockState,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 428.dp).width((100 * COLUMNS + 18 * (COLUMNS - 1) + 26).dp)
                     .clip(RoundedCornerShape(30.dp)).background(Color.Black.copy(alpha = 0.25f))
-                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(30.dp)),
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(30.dp))
+                    // Left and Right stop at the ends instead of jumping to something above.
+                    .focusProperties {
+                        onExit = {
+                            if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange()
+                        }
+                    }
+                    .focusGroup(),
                 contentPadding = PaddingValues(horizontal = 13.dp, vertical = 11.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
@@ -472,27 +480,25 @@ private fun NowPlayingCard(track: Track?, app: App?, floating: Boolean, modifier
     val title = track?.title?.ifEmpty { null } ?: app?.label ?: NotificationService.pictureInPictureTitle ?: stringResource(R.string.pip)
     val detail = if (track == null) stringResource(R.string.pip_window) else track.artist.ifEmpty { app?.label.orEmpty() }
     Row(
-        modifier.width(430.dp).height(80.dp).clip(RoundedCornerShape(12.dp)).background(Panel).padding(7.dp),
+        modifier.width(430.dp).height(if (track == null) 80.dp else 112.dp).clip(RoundedCornerShape(12.dp)).background(Panel).padding(7.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Focusable(Modifier.size(117.dp, 66.dp).semantics { contentDescription = title }, 8.dp, onOpen) {
-            val picture = track?.art ?: app?.image
-            if (picture != null) {
-                Image(picture, null, Modifier.fillMaxSize(), contentScale = if (track?.art != null) ContentScale.Crop else ContentScale.Fit)
-            } else {
-                Icon(Icons.Pip, 32.dp)
-            }
-        }
+        // Cover art when the player publishes some.
+        track?.art?.let { Image(it, null, Modifier.size(98.dp), contentScale = ContentScale.Crop) }
         Column(Modifier.weight(1f)) {
             Label(title, 14.sp, weight = FontWeight.SemiBold)
             Label(detail, 12.sp, TextSoft)
             Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (track != null) {
+            if (track != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     IconButton(Icons.Previous, stringResource(R.string.previous), 28.dp) { NowPlaying.previous() }
                     IconButton(if (track.playing) Icons.Pause else Icons.Play, stringResource(R.string.play_pause), 28.dp) { NowPlaying.toggle() }
                     IconButton(Icons.Next, stringResource(R.string.next), 28.dp) { NowPlaying.next() }
                 }
+                Spacer(Modifier.height(4.dp))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CardButton(stringResource(R.string.full_screen), onOpen)
                 if (floating) CardButton(stringResource(R.string.detail)) { PipControls.open(context) }
                 CardButton(stringResource(R.string.close), onClose)
             }

@@ -48,6 +48,7 @@ class NotificationService : NotificationListenerService() {
         @Suppress("DEPRECATION")
         val controls = window?.extras?.getBundle("android.tv.EXTENSIONS")?.getParcelable<PendingIntent>("content_intent")
         pictureInPicture = controls ?: window?.contentIntent
+        fullScreen = window?.contentIntent
         pictureInPictureTitle = window?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
         closeWindow = window?.extras?.getBundle("android.tv.EXTENSIONS")?.let {
             @Suppress("DEPRECATION")
@@ -95,6 +96,10 @@ class NotificationService : NotificationListenerService() {
             private set
 
         private var closeWindow: PendingIntent? = null
+        private var fullScreen: PendingIntent? = null
+
+        /** Brings the floating window back to the whole screen; false when there is none. */
+        fun expandPictureInPicture(): Boolean = runCatching { fullScreen?.send() != null }.getOrDefault(false)
 
         /** Asks the system for the picture-in-picture menu; use [PipControls.open], which makes moving work. */
         fun sendPictureInPictureMenu(): Boolean = runCatching { pictureInPicture?.send() != null }.getOrDefault(false)

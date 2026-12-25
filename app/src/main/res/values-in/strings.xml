@@ -87,4 +87,5 @@
     <string name="detail">Detail</string>
     <string name="close">Tutup</string>
     <string name="close_needs_root">Jendela ditutup, tetapi aplikasi mungkin masih berjalan. Izinkan root untuk Sunset Launcher agar bisa menghentikannya.</string>
+    <string name="full_screen">Layar penuh</string>
 </resources>

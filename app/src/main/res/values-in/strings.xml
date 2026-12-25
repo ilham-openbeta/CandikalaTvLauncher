@@ -1,0 +1,68 @@
+<resources>
+    <string name="app_name">Sunset Launcher</string>
+    <string name="morning">Selamat pagi</string>
+    <string name="day">Selamat siang</string>
+    <string name="afternoon">Selamat sore</string>
+    <string name="night">Selamat malam</string>
+    <string name="tomorrow">besok</string>
+    <string name="countdown">%1$d jam : %2$d menit</string>
+    <string name="days_left">%1$d hari lagi</string>
+    <string name="ramadan">Ramadan</string>
+    <string name="fitr">Idul Fitri</string>
+    <string name="adha">Idul Adha</string>
+    <string name="source">Kalender KHGT Muhammadiyah</string>
+    <string name="source_estimate">Tanggal Hijriah perkiraan (Umm al-Qura)</string>
+    <string name="drawer">Semua</string>
+    <string name="all_apps">Semua aplikasi</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="wallpaper">Ganti wallpaper</string>
+    <string name="settings">Setelan</string>
+    <string name="city">Kota</string>
+    <string name="save_city">Pakai kota ini</string>
+    <string name="city_not_found">Kota tidak ditemukan atau tidak ada internet</string>
+    <string name="default_launcher">Aplikasi beranda default</string>
+    <string name="system_settings">Setelan sistem</string>
+    <string name="pin">Sematkan di dok</string>
+    <string name="unpin">Lepas dari dok</string>
+    <string name="move_left">Geser ke kiri</string>
+    <string name="move_right">Geser ke kanan</string>
+    <string name="app_info">Info aplikasi</string>
+    <string name="uninstall">Copot pemasangan</string>
+    <string name="clear">Cerah</string>
+    <string name="partly_cloudy">Cerah berawan</string>
+    <string name="cloudy">Berawan</string>
+    <string name="fog">Berkabut</string>
+    <string name="drizzle">Gerimis</string>
+    <string name="rain">Hujan</string>
+    <string name="storm">Hujan petir</string>
+    <string-array name="prayers">
+        <item>Subuh</item>
+        <item>Dzuhur</item>
+        <item>Ashar</item>
+        <item>Maghrib</item>
+        <item>Isya</item>
+    </string-array>
+    <string-array name="hijri_months">
+        <item>Muharam</item>
+        <item>Safar</item>
+        <item>Rabiulawal</item>
+        <item>Rabiulakhir</item>
+        <item>Jumadilawal</item>
+        <item>Jumadilakhir</item>
+        <item>Rajab</item>
+        <item>Syakban</item>
+        <item>Ramadan</item>
+        <item>Syawal</item>
+        <item>Zulkaidah</item>
+        <item>Zulhijah</item>
+    </string-array>
+    <string name="ayah_of_day">Ayat hari ini</string>
+    <string name="sky_auto">Wallpaper: mengikuti waktu</string>
+    <string name="sky_dawn">Wallpaper: fajar</string>
+    <string name="sky_morning">Wallpaper: pagi</string>
+    <string name="sky_day">Wallpaper: siang</string>
+    <string name="sky_sunset">Wallpaper: senja</string>
+    <string name="sky_night">Wallpaper: malam</string>
+    <string name="subuh_kemenag">Subuh: Kemenag (20°)</string>
+    <string name="subuh_muhammadiyah">Subuh: Muhammadiyah (18°)</string>
+</resources>

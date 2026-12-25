@@ -1,0 +1,68 @@
+<resources>
+    <string name="app_name">Sunset Launcher</string>
+    <string name="morning">Good morning</string>
+    <string name="day">Good day</string>
+    <string name="afternoon">Good afternoon</string>
+    <string name="night">Good night</string>
+    <string name="tomorrow">tomorrow</string>
+    <string name="countdown">%1$d h : %2$d min</string>
+    <string name="days_left">%1$d days left</string>
+    <string name="ramadan">Ramadan</string>
+    <string name="fitr">Eid al-Fitr</string>
+    <string name="adha">Eid al-Adha</string>
+    <string name="source">Muhammadiyah KHGT calendar</string>
+    <string name="source_estimate">Hijri date estimated (Umm al-Qura)</string>
+    <string name="drawer">All apps</string>
+    <string name="all_apps">All apps</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="wallpaper">Change wallpaper</string>
+    <string name="settings">Settings</string>
+    <string name="city">City</string>
+    <string name="save_city">Use this city</string>
+    <string name="city_not_found">City not found or no internet</string>
+    <string name="default_launcher">Default home app</string>
+    <string name="system_settings">System settings</string>
+    <string name="pin">Add to dock</string>
+    <string name="unpin">Remove from dock</string>
+    <string name="move_left">Move left</string>
+    <string name="move_right">Move right</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="clear">Clear</string>
+    <string name="partly_cloudy">Partly cloudy</string>
+    <string name="cloudy">Cloudy</string>
+    <string name="fog">Fog</string>
+    <string name="drizzle">Drizzle</string>
+    <string name="rain">Rain</string>
+    <string name="storm">Thunderstorm</string>
+    <string-array name="prayers">
+        <item>Fajr</item>
+        <item>Dhuhr</item>
+        <item>Asr</item>
+        <item>Maghrib</item>
+        <item>Isha</item>
+    </string-array>
+    <string-array name="hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabi al-Awwal</item>
+        <item>Rabi al-Thani</item>
+        <item>Jumada al-Ula</item>
+        <item>Jumada al-Akhirah</item>
+        <item>Rajab</item>
+        <item>Shaban</item>
+        <item>Ramadan</item>
+        <item>Shawwal</item>
+        <item>Dhu al-Qadah</item>
+        <item>Dhu al-Hijjah</item>
+    </string-array>
+    <string name="ayah_of_day">Ayah of the day</string>
+    <string name="sky_auto">Wallpaper: follows the time</string>
+    <string name="sky_dawn">Wallpaper: dawn</string>
+    <string name="sky_morning">Wallpaper: morning</string>
+    <string name="sky_day">Wallpaper: day</string>
+    <string name="sky_sunset">Wallpaper: sunset</string>
+    <string name="sky_night">Wallpaper: night</string>
+    <string name="subuh_kemenag">Subuh: Kemenag (20°)</string>
+    <string name="subuh_muhammadiyah">Subuh: Muhammadiyah (18°)</string>
+</resources>

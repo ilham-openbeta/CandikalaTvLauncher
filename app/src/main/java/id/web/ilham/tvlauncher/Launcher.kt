@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -124,6 +125,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     // The settings entry to focus, so returning from a submenu lands where it was opened.
     var settingsFocus by remember { mutableIntStateOf(R.string.location_menu) }
     var noticesOpen by remember { mutableStateOf(false) }
+    var recentOpen by remember { mutableStateOf(false) }
     var subuhAngle by remember { mutableIntStateOf(prefs.subuhAngle) }
     var ayah by remember { mutableStateOf<Ayah?>(null) }
     var favourites by remember { mutableStateOf(prefs.favourites) }
@@ -211,6 +213,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         picturesOpen = false
         confirmOriginal = false
         noticesOpen = false
+        recentOpen = false
         dockState.scrollToItem(0)
         delay(50)
         runCatching { first.requestFocus() }
@@ -260,6 +263,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                     if (boost != null) {
                         IconButton(Icons.Rocket, stringResource(R.string.boost)) { context.open(boost) }
                     }
+                    IconButton(Icons.Recent, stringResource(R.string.recent_apps)) { recentOpen = true }
                     Box {
                         IconButton(Icons.Bell, stringResource(R.string.notifications)) { noticesOpen = true }
                         val count = NotificationService.notices.size
@@ -460,6 +464,20 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         }
     }
     if (noticesOpen) NoticesDialog { noticesOpen = false }
+    if (recentOpen) {
+        RecentDialog(
+            apps,
+            onDismiss = { recentOpen = false },
+            onOpen = {
+                recentOpen = false
+                context.open(it.intent)
+            },
+            onInfo = {
+                recentOpen = false
+                context.open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${it.packageName}")))
+            },
+        )
+    }
     if (confirmOriginal) {
         // Cancel and Back both return to the settings menu.
         val back = {
@@ -827,6 +845,48 @@ private fun AboutDialog(onDismiss: () -> Unit) {
     }
 }
 
+/** Recently opened apps. Choosing one offers to open it, or its system page, where it can be force stopped. */
+@Composable
+private fun RecentDialog(apps: List<App>, onDismiss: () -> Unit, onOpen: (App) -> Unit, onInfo: (App) -> Unit) {
+    val context = LocalContext.current
+    val allowed = remember { Recent.allowed(context) }
+    var found by remember { mutableStateOf<List<RecentApp>?>(null) }
+    var chosen by remember { mutableStateOf<App?>(null) }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { found = withContext(Dispatchers.IO) { Recent.load(context.applicationContext, apps) } }
+    val app = chosen
+    if (app != null) {
+        DialogBox(app.label, { chosen = null }) {
+            LaunchedEffect(Unit) { delay(100); runCatching { first.requestFocus() } }
+            MenuItem(stringResource(R.string.open_app), Modifier.focusRequester(first)) { onOpen(app) }
+            MenuItem(stringResource(R.string.force_stop_info)) { onInfo(app) }
+        }
+        return
+    }
+    DialogBox(stringResource(R.string.recent_apps), onDismiss, 360.dp) {
+        val recent = found
+        LaunchedEffect(recent) { delay(100); runCatching { first.requestFocus() } }
+        when {
+            !allowed -> {
+                BasicText(stringResource(R.string.usage_needed), Modifier.padding(bottom = 8.dp), TextStyle(TextSoft, 13.sp))
+                MenuItem(stringResource(R.string.usage_access), Modifier.focusRequester(first)) {
+                    context.open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    onDismiss()
+                }
+            }
+            recent.isNullOrEmpty() -> {
+                BasicText(stringResource(R.string.recent_none), Modifier.padding(bottom = 8.dp), TextStyle(TextSoft, 13.sp))
+                MenuItem(stringResource(R.string.close), Modifier.focusRequester(first), onClick = onDismiss)
+            }
+            else -> recent.forEachIndexed { index, item ->
+                val ago = DateUtils.getRelativeTimeSpanString(item.lastUsed, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+                val here = if (index == 0) Modifier.focusRequester(first) else Modifier
+                MenuItem("${item.app.label}  ·  $ago", here, icon = item.app.image) { chosen = item.app }
+            }
+        }
+    }
+}
+
 private const val MAX_OFFSET = 30
 
 /** The Subuh method and a correction for each prayer. Left and right change the minutes of the chosen row. */
@@ -938,6 +998,7 @@ private fun PermissionsDialog(onDismiss: () -> Unit) {
         LaunchedEffect(Unit) { delay(100); runCatching { first.requestFocus() } }
         MenuItem(stringResource(R.string.home_button), Modifier.focusRequester(first)) { context.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         MenuItem(stringResource(R.string.notification_access)) { context.open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        MenuItem(stringResource(R.string.usage_access)) { context.open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
     }
 }
 

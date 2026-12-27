@@ -114,4 +114,10 @@
     <string name="about_hijri">Hijri dates and Ramadan/Eid countdowns follow Muhammadiyah\'s Global Single Hijri Calendar (KHGT) for 1448 H. Other years are estimated with Umm al-Qura and can differ by a day.</string>
     <string name="about_prayers">Prayer times are calculated on this device for your location, with 2 minutes added as a precaution. Check them against your local mosque.</string>
     <string name="about_sources">Weather and city search: Open-Meteo.com. Ayah of the day: alquran.cloud.</string>
+    <string name="recent_apps">Recent apps</string>
+    <string name="open_app">Open</string>
+    <string name="force_stop_info">App info (force stop)</string>
+    <string name="usage_access">Usage access</string>
+    <string name="usage_needed">Allow usage access for Sunset Launcher to see recently opened apps.</string>
+    <string name="recent_none">No apps opened recently.</string>
 </resources>

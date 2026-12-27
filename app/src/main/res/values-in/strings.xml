@@ -114,4 +114,10 @@
     <string name="about_hijri">Tanggal Hijriah serta hitung mundur Ramadan dan Idul Fitri/Adha mengikuti Kalender Hijriah Global Tunggal (KHGT) Muhammadiyah untuk 1448 H. Tahun lain diperkirakan dengan Umm al-Qura dan bisa berbeda satu hari.</string>
     <string name="about_prayers">Waktu salat dihitung di perangkat ini sesuai lokasi Anda, ditambah ihtiyat 2 menit. Cocokkan dengan masjid setempat.</string>
     <string name="about_sources">Cuaca dan pencarian kota: Open-Meteo.com. Ayat hari ini: alquran.cloud.</string>
+    <string name="recent_apps">Aplikasi terbaru</string>
+    <string name="open_app">Buka</string>
+    <string name="force_stop_info">Info aplikasi (paksa berhenti)</string>
+    <string name="usage_access">Akses penggunaan</string>
+    <string name="usage_needed">Izinkan akses penggunaan untuk Sunset Launcher agar aplikasi yang baru dibuka terlihat.</string>
+    <string name="recent_none">Belum ada aplikasi yang dibuka.</string>
 </resources>

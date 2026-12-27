@@ -240,7 +240,11 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             ayah?.takeIf { showAyah }?.let { AyahCard(it, Modifier.align(Alignment.TopEnd).padding(top = 110.dp, end = 57.dp)) }
             val floating = NotificationService.pictureInPicture != null
             val track = NowPlaying.track.takeIf { floating || settledResume == resumes }
-            if (track != null || floating) {
+            // Sound that no card can control, from an app that kept playing after Home.
+            val stray = soundPlaying() && !floating && track?.playing != true && settledResume == resumes
+            if (stray) {
+                SoundCard(Modifier.padding(start = 60.dp, top = 265.dp)) { recentOpen = true }
+            } else if (track != null || floating) {
                 val app = track?.let { byName[it.packageName] }
                 NowPlayingCard(track, app, floating, Modifier.padding(start = 60.dp, top = 265.dp), onClose = {
                     NowPlaying.end(context)
@@ -636,6 +640,16 @@ private fun NowPlayingCard(track: Track?, app: App?, floating: Boolean, modifier
                 CardButton(stringResource(R.string.close), onClose)
             }
         }
+    }
+}
+
+/** Stands where the now playing card would, when something is audible but offers no controls. */
+@Composable
+private fun SoundCard(modifier: Modifier, onRecent: () -> Unit) {
+    Column(modifier.width(430.dp).clip(RoundedCornerShape(12.dp)).background(Panel).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp)) {
+        Label("\uD83D\uDD0A  ${stringResource(R.string.sound_playing)}", 14.sp, weight = FontWeight.SemiBold)
+        Label(stringResource(R.string.sound_playing_hint), 12.sp, TextSoft, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
+        Row { CardButton(stringResource(R.string.recent_apps), onRecent) }
     }
 }
 

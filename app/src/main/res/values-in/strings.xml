@@ -120,4 +120,6 @@
     <string name="usage_access">Akses penggunaan</string>
     <string name="usage_needed">Izinkan akses penggunaan untuk Sunset Launcher agar aplikasi yang baru dibuka terlihat.</string>
     <string name="recent_none">Belum ada aplikasi yang dibuka.</string>
+    <string name="sound_playing">Suara masih diputar</string>
+    <string name="sound_playing_hint">Cari aplikasinya lalu paksa berhenti.</string>
 </resources>

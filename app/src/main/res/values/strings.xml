@@ -120,4 +120,6 @@
     <string name="usage_access">Usage access</string>
     <string name="usage_needed">Allow usage access for Sunset Launcher to see recently opened apps.</string>
     <string name="recent_none">No apps opened recently.</string>
+    <string name="sound_playing">Sound is still playing</string>
+    <string name="sound_playing_hint">Find the app and force stop it.</string>
 </resources>

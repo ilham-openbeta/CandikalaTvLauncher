@@ -103,4 +103,7 @@
     <string name="pictures_denied">Permission to read pictures was not given.</string>
     <string name="pictures_loading">Looking for pictures…</string>
     <string name="pictures_none">No pictures found. Copy one into the Download or Pictures folder, for example with LocalSend, then try again.</string>
+    <string name="scene_paper">Paper cut-out</string>
+    <string name="scene_pixel">Pixel art</string>
+    <string name="scene_chalk">Chalkboard</string>
 </resources>

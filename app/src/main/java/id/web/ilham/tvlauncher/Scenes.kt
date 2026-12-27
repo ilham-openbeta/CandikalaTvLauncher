@@ -22,6 +22,9 @@ enum class Scene(val label: Int) {
     SEA(R.string.scene_sea),
     FIELDS(R.string.scene_fields),
     CITY(R.string.scene_city),
+    PAPER(R.string.scene_paper),
+    PIXEL(R.string.scene_pixel),
+    CHALK(R.string.scene_chalk),
     PICTURE(R.string.scene_picture),
 }
 
@@ -48,10 +51,12 @@ fun DrawScope.scenery(scene: Scene, f: Frame) = when (scene) {
     Scene.FIELDS -> fields(f)
     Scene.CITY -> city(f)
     Scene.HILLS, Scene.PICTURE -> hills(f)
+    // Drawn whole in Styles.kt.
+    Scene.PAPER, Scene.PIXEL, Scene.CHALK -> Unit
 }
 
 /** A repeatable value from 0 to 1, so scenery stays put between frames without storing it. */
-private fun noise(i: Int, salt: Int) = (sin(i * 12.9898f + salt * 78.233f) * 43758.547f).let { it - floor(it) }
+internal fun noise(i: Int, salt: Int) = (sin(i * 12.9898f + salt * 78.233f) * 43758.547f).let { it - floor(it) }
 
 /** A filled shape through points given as fractions of the screen, closed along the bottom. */
 private fun DrawScope.land(color: Color, vararg points: Float): Path {

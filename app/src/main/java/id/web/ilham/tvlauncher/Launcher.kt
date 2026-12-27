@@ -39,10 +39,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
@@ -86,9 +88,12 @@ private val prayerColors = listOf(Color(0xFFEAF0F6), Color(0xFFF8BA4F), Color(0x
 private const val COLUMNS = 6
 private const val ORIGINAL_LAUNCHER = "com.google.android.tvlauncher"
 
+/** Keeps text readable where the sun or a pale cloud passes behind it. */
+private val textShadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 2f), 6f)
+
 @Composable
 private fun Label(text: String, size: TextUnit, color: Color = TextMain, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier, spacing: TextUnit = 0.sp) {
-    BasicText(text, modifier, TextStyle(color = color, fontSize = size, fontWeight = weight, letterSpacing = spacing), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    BasicText(text, modifier, TextStyle(color = color, fontSize = size, fontWeight = weight, letterSpacing = spacing, shadow = textShadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

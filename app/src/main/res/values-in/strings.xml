@@ -103,4 +103,7 @@
     <string name="pictures_denied">Izin membaca gambar tidak diberikan.</string>
     <string name="pictures_loading">Mencari gambar…</string>
     <string name="pictures_none">Tidak ada gambar. Salin gambar ke folder Download atau Pictures, misalnya dengan LocalSend, lalu coba lagi.</string>
+    <string name="scene_paper">Potongan kertas</string>
+    <string name="scene_pixel">Seni piksel</string>
+    <string name="scene_chalk">Papan tulis kapur</string>
 </resources>

@@ -68,6 +68,16 @@ fun Wallpaper(state: SkyState, condition: Condition, moonDay: Int, scene: Scene,
         val t = seconds
         val w = size.width
         val h = size.height
+        val storm = condition == Condition.STORM
+        val wet = condition == Condition.RAIN || storm
+        val wind = if (storm) 3.2f else if (condition == Condition.RAIN) 2f else 1f
+        // The art styles draw their own sky and weather.
+        when (scene) {
+            Scene.PAPER -> return@Canvas paperCutout(Frame(state, t, wind, wet), condition, moonDay)
+            Scene.PIXEL -> return@Canvas pixelArt(Frame(state, t, wind, wet), condition, moonDay)
+            Scene.CHALK -> return@Canvas chalkboard(Frame(state, t, wind, wet), condition, moonDay)
+            else -> {}
+        }
         val overcast = when (condition) {
             Condition.CLEAR, Condition.PARTLY -> 0f
             Condition.CLOUDY, Condition.FOG, Condition.DRIZZLE -> 0.35f
@@ -86,15 +96,12 @@ fun Wallpaper(state: SkyState, condition: Condition, moonDay: Int, scene: Scene,
         drawRect(Color(0xFF3B4250).copy(alpha = overcast * (1f - state.darkness * 0.6f)))
         clouds(condition, state.darkness, t)
 
-        val storm = condition == Condition.STORM
-        val wet = condition == Condition.RAIN || storm
         if (!wet) {
             val tint = Frame(state, t, 1f, false)
             birds(t, 40f, 0.2f, 0.20f, 7, tint.tint(Color(0xFFF4F6FA)))
             birds(t, 57f, 0.65f, 0.30f, 5, tint.tint(Color(0xFFFF7A59)))
             birds(t, 71f, 0.45f, 0.11f, 3, tint.tint(Color(0xFF5FD3F3)))
         }
-        val wind = if (storm) 3.2f else if (condition == Condition.RAIN) 2f else 1f
         scenery(scene, Frame(state, t, wind, wet))
 
         if (wet || condition == Condition.DRIZZLE) rain(drops, t, condition)
@@ -104,7 +111,7 @@ fun Wallpaper(state: SkyState, condition: Condition, moonDay: Int, scene: Scene,
 }
 
 /** Where the sun or moon is for a progress of 0 (rising) to 1 (setting). */
-private fun DrawScope.arc(progress: Float) =
+internal fun DrawScope.arc(progress: Float) =
     Offset(size.width * (0.04f + 0.92f * progress), size.height * (0.82f - 0.72f * sin(PI.toFloat() * progress)))
 
 /** Fraction of a walk across the screen, from just off the left edge to just off the right. */
@@ -125,7 +132,7 @@ private fun DrawScope.sun(at: Offset, strength: Float, t: Float) {
 }
 
 /** The moon's lit part follows the Hijri day: new on the 1st, full around the 15th. */
-private fun DrawScope.moon(at: Offset, hijriDay: Int, strength: Float) {
+internal fun DrawScope.moon(at: Offset, hijriDay: Int, strength: Float) {
     if (strength <= 0.4f) return
     val r = size.height * 0.04f
     val phase = ((hijriDay - 1) / 29.5f).coerceIn(0.03f, 0.97f)

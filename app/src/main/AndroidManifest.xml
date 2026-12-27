@@ -9,6 +9,9 @@
 
     <!-- A launcher shows other apps, including the icons of whoever sends a notification. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Only asked for when the owner picks their own picture as wallpaper. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- Optional, granted over adb: lets the picture-in-picture menu move the window (see PipControls). -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <queries>

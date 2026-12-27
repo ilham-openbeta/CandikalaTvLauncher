@@ -88,4 +88,20 @@
     <string name="close">Tutup</string>
     <string name="close_needs_root">Jendela ditutup, tetapi aplikasi mungkin masih berjalan. Izinkan root untuk Sunset Launcher agar bisa menghentikannya.</string>
     <string name="full_screen">Layar penuh</string>
+    <string name="wallpaper">Wallpaper: %1$s</string>
+    <string name="wallpaper_title">Wallpaper</string>
+    <string name="scene_hills">Perbukitan</string>
+    <string name="scene_desert">Gurun</string>
+    <string name="scene_forest">Hutan</string>
+    <string name="scene_waterfall">Air terjun</string>
+    <string name="scene_lake">Danau</string>
+    <string name="scene_mountain">Pegunungan</string>
+    <string name="scene_canyon">Ngarai</string>
+    <string name="scene_sea">Laut</string>
+    <string name="scene_fields">Pedesaan</string>
+    <string name="scene_city">Kota</string>
+    <string name="scene_picture">Gambar sendiri</string>
+    <string name="pictures_denied">Izin membaca gambar tidak diberikan.</string>
+    <string name="pictures_loading">Mencari gambar…</string>
+    <string name="pictures_none">Tidak ada gambar. Salin gambar ke folder Download atau Pictures, misalnya dengan LocalSend, lalu coba lagi.</string>
 </resources>

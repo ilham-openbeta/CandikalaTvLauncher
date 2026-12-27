@@ -33,6 +33,10 @@ class Prefs(context: Context) {
             .putString("lat", value.latitude.toString()).putString("lon", value.longitude.toString())
             .putString("elevation", value.elevation.toString()).apply()
 
+    var scene: Scene
+        get() = Scene.entries.firstOrNull { it.name == store.getString("theme", null) } ?: Scene.HILLS
+        set(value) = store.edit().putString("theme", value.name).apply()
+
     /** Off means the Home button is left to the box's original launcher. */
     var takeHome: Boolean
         get() = store.getBoolean("takeHome", true)

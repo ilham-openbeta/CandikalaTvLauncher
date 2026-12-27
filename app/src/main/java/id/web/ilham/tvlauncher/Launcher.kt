@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
@@ -97,6 +98,10 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     var takeHome by remember { mutableStateOf(prefs.takeHome) }
     var confirmOriginal by remember { mutableStateOf(false) }
     var permissionsOpen by remember { mutableStateOf(false) }
+    var scene by remember { mutableStateOf(prefs.scene) }
+    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    var scenesOpen by remember { mutableStateOf(false) }
+    var picturesOpen by remember { mutableStateOf(false) }
     // Many players stop a moment after they leave the screen, so their card waits until they have stayed.
     var settledResume by remember { mutableIntStateOf(-1) }
     LaunchedEffect(resumes) {
@@ -130,6 +135,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             delay(if (result == null) 60_000L else 30 * 60_000L)
         }
     }
+
+    LaunchedEffect(Unit) { picture = withContext(Dispatchers.IO) { Pictures.chosen(context.applicationContext) } }
 
     val today = now.toLocalDate()
     LaunchedEffect(today, resumes) {
@@ -183,6 +190,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         settingsOpen = false
         locationOpen = false
         permissionsOpen = false
+        scenesOpen = false
+        picturesOpen = false
         confirmOriginal = false
         noticesOpen = false
         dockState.scrollToItem(0)
@@ -203,7 +212,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     BackHandler { drawerOpen = false }
 
     Box(Modifier.fillMaxSize()) {
-        Wallpaper(sky, conditionOf(weather?.code), Hijri.of(today).day)
+        Wallpaper(sky, conditionOf(weather?.code), Hijri.of(today).day, scene, picture)
         if (drawerOpen) {
             Drawer(apps, onOpen = { context.open(it.intent) }, onMenu = { menuFor = it })
         } else {
@@ -302,7 +311,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     }
     if (settingsOpen) {
         SettingsDialog(
-            city, subuhAngle, takeHome, clock24, settingsFocus, onDismiss = { settingsOpen = false },
+            city, subuhAngle, scene, takeHome, clock24, settingsFocus, onDismiss = { settingsOpen = false },
             onClock24 = {
                 clock24 = it
                 prefs.clock24 = it
@@ -326,6 +335,11 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                 settingsOpen = false
                 settingsFocus = R.string.location_menu
                 locationOpen = true
+            },
+            onWallpaper = {
+                settingsOpen = false
+                settingsFocus = R.string.wallpaper
+                scenesOpen = true
             },
             onPermissions = {
                 settingsOpen = false
@@ -353,6 +367,36 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         PermissionsDialog {
             permissionsOpen = false
             settingsOpen = true
+        }
+    }
+    if (scenesOpen) {
+        SceneDialog(
+            scene,
+            onDismiss = {
+                scenesOpen = false
+                settingsOpen = true
+            },
+        ) { chosen ->
+            scenesOpen = false
+            if (chosen == Scene.PICTURE) {
+                picturesOpen = true
+            } else {
+                scene = chosen
+                prefs.scene = chosen
+            }
+        }
+    }
+    if (picturesOpen) {
+        PictureDialog(
+            onDismiss = {
+                picturesOpen = false
+                scenesOpen = true
+            },
+        ) {
+            picturesOpen = false
+            picture = it
+            scene = Scene.PICTURE
+            prefs.scene = Scene.PICTURE
         }
     }
     if (noticesOpen) NoticesDialog { noticesOpen = false }
@@ -650,6 +694,7 @@ private fun AppMenu(app: App, isFavourite: Boolean, onDismiss: () -> Unit, onTog
 private fun SettingsDialog(
     city: City,
     subuhAngle: Int,
+    scene: Scene,
     takeHome: Boolean,
     clock24: Boolean,
     focus: Int,
@@ -658,6 +703,7 @@ private fun SettingsDialog(
     onTakeHome: (Boolean) -> Unit,
     onSubuh: (Int) -> Unit,
     onLocation: () -> Unit,
+    onWallpaper: () -> Unit,
     onPermissions: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -666,6 +712,7 @@ private fun SettingsDialog(
     DialogBox(stringResource(R.string.settings), onDismiss) {
         LaunchedEffect(Unit) { delay(100); runCatching { start.requestFocus() } }
         MenuItem(stringResource(R.string.location_menu, city.name), entry(R.string.location_menu), onClick = onLocation)
+        MenuItem(stringResource(R.string.wallpaper, stringResource(scene.label)), entry(R.string.wallpaper), onClick = onWallpaper)
         MenuItem(stringResource(if (clock24) R.string.clock_24 else R.string.clock_12)) { onClock24(!clock24) }
         MenuItem(stringResource(if (subuhAngle == 20) R.string.subuh_kemenag else R.string.subuh_muhammadiyah)) {
             onSubuh(if (subuhAngle == 20) 18 else 20)
@@ -673,6 +720,66 @@ private fun SettingsDialog(
         MenuItem(stringResource(if (takeHome) R.string.use_original else R.string.use_this), entry(R.string.use_original)) { onTakeHome(!takeHome) }
         MenuItem(stringResource(R.string.permissions), entry(R.string.permissions), onClick = onPermissions)
         MenuItem(stringResource(R.string.system_settings)) { context.open(Intent(Settings.ACTION_SETTINGS)) }
+    }
+}
+
+@Composable
+private fun SceneDialog(current: Scene, onDismiss: () -> Unit, onChoose: (Scene) -> Unit) {
+    val start = remember { FocusRequester() }
+    DialogBox(stringResource(R.string.wallpaper_title), onDismiss) {
+        LaunchedEffect(Unit) { delay(100); runCatching { start.requestFocus() } }
+        Scene.entries.forEach { scene ->
+            val name = stringResource(scene.label)
+            MenuItem(if (scene == current) "✓  $name" else name, if (scene == current) Modifier.focusRequester(start) else Modifier) { onChoose(scene) }
+        }
+    }
+}
+
+@Composable
+private fun PictureDialog(onDismiss: () -> Unit, onChosen: (ImageBitmap) -> Unit) {
+    val context = LocalContext.current
+    val app = context.applicationContext
+    val scope = rememberCoroutineScope()
+    var allowed by remember { mutableStateOf(context.checkSelfPermission(Pictures.permission) == PackageManager.PERMISSION_GRANTED) }
+    var found by remember { mutableStateOf<List<Uri>?>(null) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (!allowed) ask.launch(Pictures.permission) }
+    LaunchedEffect(allowed) { if (allowed) found = withContext(Dispatchers.IO) { Pictures.list(app) } }
+    DialogBox(stringResource(R.string.scene_picture), onDismiss, 440.dp) {
+        val pictures = found
+        if (!allowed || pictures.isNullOrEmpty()) {
+            LaunchedEffect(allowed, pictures) { delay(100); runCatching { first.requestFocus() } }
+            val message = when {
+                !allowed -> R.string.pictures_denied
+                pictures == null -> R.string.pictures_loading
+                else -> R.string.pictures_none
+            }
+            BasicText(stringResource(message), Modifier.padding(bottom = 8.dp), TextStyle(TextSoft, 13.sp))
+            MenuItem(stringResource(R.string.cancel), Modifier.focusRequester(first), onClick = onDismiss)
+        } else {
+            LaunchedEffect(Unit) { delay(300); runCatching { first.requestFocus() } }
+            pictures.chunked(3).forEachIndexed { row, three ->
+                Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    three.forEachIndexed { column, uri ->
+                        val small by produceState<ImageBitmap?>(null, uri) {
+                            value = withContext(Dispatchers.IO) { Pictures.read(app, uri, 240)?.asImageBitmap() }
+                        }
+                        val here = if (row == 0 && column == 0) Modifier.focusRequester(first) else Modifier
+                        Focusable(here.size(128.dp, 72.dp), 8.dp, {
+                            scope.launch {
+                                val chosen = withContext(Dispatchers.IO) { if (Pictures.choose(app, uri)) Pictures.chosen(app) else null }
+                                if (chosen != null) onChosen(chosen)
+                            }
+                        }) {
+                            Box(Modifier.fillMaxSize().background(Color(0xFF1C2530))) {
+                                small?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

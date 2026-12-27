@@ -1,6 +1,9 @@
 package id.web.ilham.tvlauncher
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.ContentScale
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -31,11 +35,17 @@ fun conditionOf(code: Int?) = when (code) {
 private class Spot(val x: Float, val y: Float, val z: Float)
 
 /**
- * The animated scene, drawn in code so no artwork is shipped. All movement comes from one clock that is read
- * only while drawing, so a new frame repaints the canvas without recomposing the screen.
+ * The sky, weather and one of the [Scene]s, drawn in code so no artwork is shipped. All movement comes from one
+ * clock that is read only while drawing, so a new frame repaints the canvas without recomposing the screen.
  */
 @Composable
-fun Wallpaper(state: SkyState, condition: Condition, moonDay: Int) {
+fun Wallpaper(state: SkyState, condition: Condition, moonDay: Int, scene: Scene, picture: ImageBitmap?) {
+    if (scene == Scene.PICTURE && picture != null) {
+        Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        // Dimmed so the white text stays readable over a bright photo.
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)))
+        return
+    }
     var seconds by remember { mutableFloatStateOf(20f) }
     LaunchedEffect(Unit) {
         var last = 0L
@@ -53,7 +63,6 @@ fun Wallpaper(state: SkyState, condition: Condition, moonDay: Int) {
     val random = remember { Random(7) }
     val stars = remember { List(140) { Spot(random.nextFloat(), random.nextFloat() * 0.75f, random.nextFloat()) } }
     val drops = remember { List(220) { Spot(random.nextFloat(), random.nextFloat(), random.nextFloat()) } }
-    val trees = remember { List(90) { Spot(it / 89f, random.nextFloat(), random.nextFloat()) } }
 
     Canvas(Modifier.fillMaxSize()) {
         val t = seconds
@@ -77,38 +86,16 @@ fun Wallpaper(state: SkyState, condition: Condition, moonDay: Int) {
         drawRect(Color(0xFF3B4250).copy(alpha = overcast * (1f - state.darkness * 0.6f)))
         clouds(condition, state.darkness, t)
 
-        // Everything on the land keeps its own colour and sinks toward the night ink after dark.
-        fun tint(color: Color) = lerp(color, state.ink, state.darkness * 0.6f)
-        hill(0.80f, 0.045f, 1.3f, 0.4f, lerp(tint(Color(0xFF5B7FA6)), state.colors.last(), 0.35f))
-        hill(0.855f, 0.040f, 2.1f, 2.2f, tint(Color(0xFF3E7C62)))
-        hill(0.915f, 0.022f, 2.9f, 4.1f, tint(Color(0xFF6FA546)))
         val storm = condition == Condition.STORM
-        val wind = if (storm) 3.2f else if (condition == Condition.RAIN) 2f else 1f
-        palm(0.78f, 0.96f, 0.65f, 0.25f, 0.13f, tint(Color(0xFF8B5A2B)), tint(Color(0xFF2E9E4F)), t, wind, 0f)
-        palm(0.82f, 0.98f, 0.80f, 0.68f, 0.07f, tint(Color(0xFF8B5A2B)), tint(Color(0xFF2E9E4F)), t, wind, 1.3f)
-        palm(0.40f, 0.99f, 0.43f, 0.73f, 0.07f, tint(Color(0xFF8B5A2B)), tint(Color(0xFF2E9E4F)), t, wind, 2.1f)
-        palm(0.06f, 0.99f, 0.03f, 0.63f, 0.08f, tint(Color(0xFF8B5A2B)), tint(Color(0xFF2E9E4F)), t, wind, 3.4f)
-        palm(0.93f, 0.99f, 0.95f, 0.78f, 0.06f, tint(Color(0xFF8B5A2B)), tint(Color(0xFF2E9E4F)), t, wind, 4.2f)
-
         val wet = condition == Condition.RAIN || storm
         if (!wet) {
-            birds(t, 40f, 0.2f, 0.20f, 7, tint(Color(0xFFF4F6FA)))
-            birds(t, 57f, 0.65f, 0.30f, 5, tint(Color(0xFFFF7A59)))
-            birds(t, 71f, 0.45f, 0.11f, 3, tint(Color(0xFF5FD3F3)))
+            val tint = Frame(state, t, 1f, false)
+            birds(t, 40f, 0.2f, 0.20f, 7, tint.tint(Color(0xFFF4F6FA)))
+            birds(t, 57f, 0.65f, 0.30f, 5, tint.tint(Color(0xFFFF7A59)))
+            birds(t, 71f, 0.45f, 0.11f, 3, tint.tint(Color(0xFF5FD3F3)))
         }
-        // Far bushes, then the animals, then the ground in front of their feet.
-        trees.forEach {
-            val r = h * (0.018f + it.y * 0.03f)
-            val sway = sin(t * 0.9f * wind + it.z * 6f) * r * 0.08f * wind
-            val leaves = if (it.z < 0.5f) Color(0xFF1F6B3A) else Color(0xFF2F8548)
-            drawCircle(tint(leaves), r, Offset(it.x * w + sway, h * 0.985f - r * 0.3f))
-        }
-        val ground = h * 0.945f
-        deer(crossing(t, 75f, 0f), ground, h * 0.055f, t, tint(Color(0xFFC68642)))
-        cat(crossing(t, 52f, 0.55f), ground + h * 0.012f, h * 0.03f, t, tint(Color(0xFFF39C34)))
-        if (state.darkness < 0.5f) ducks(crossing(t, 95f, 0.3f), ground + h * 0.018f, h * 0.017f, t, tint(Color(0xFFFFE066)), tint(Color(0xFFFF8C1A)))
-        drawRect(tint(Color(0xFF5A3B24)), Offset(0f, h * 0.978f), Size(w, h * 0.022f))
-        if (state.darkness > 0.6f && !wet) fireflies(t)
+        val wind = if (storm) 3.2f else if (condition == Condition.RAIN) 2f else 1f
+        scenery(scene, Frame(state, t, wind, wet))
 
         if (wet || condition == Condition.DRIZZLE) rain(drops, t, condition)
         if (condition == Condition.FOG) fog(t)
@@ -121,7 +108,7 @@ private fun DrawScope.arc(progress: Float) =
     Offset(size.width * (0.04f + 0.92f * progress), size.height * (0.82f - 0.72f * sin(PI.toFloat() * progress)))
 
 /** Fraction of a walk across the screen, from just off the left edge to just off the right. */
-private fun DrawScope.crossing(t: Float, period: Float, phase: Float) = ((t / period + phase) % 1f) * (size.width * 1.3f) - size.width * 0.15f
+internal fun DrawScope.crossing(t: Float, period: Float, phase: Float) = ((t / period + phase) % 1f) * (size.width * 1.3f) - size.width * 0.15f
 
 private fun DrawScope.sun(at: Offset, strength: Float, t: Float) {
     if (strength <= 0.4f) return
@@ -207,7 +194,7 @@ private fun DrawScope.fog(t: Float) {
 }
 
 /** A rolling ridge: [top] and [rise] are fractions of the height, [waves] the number of crests. */
-private fun DrawScope.hill(top: Float, rise: Float, waves: Float, phase: Float, color: Color) {
+internal fun DrawScope.hill(top: Float, rise: Float, waves: Float, phase: Float, color: Color) {
     val ridge = Path().apply {
         moveTo(0f, size.height)
         for (i in 0..48) {
@@ -222,7 +209,7 @@ private fun DrawScope.hill(top: Float, rise: Float, waves: Float, phase: Float, 
 }
 
 /** Positions are fractions of the screen; [leaf] is the frond length as a fraction of the height. */
-private fun DrawScope.palm(baseX: Float, baseY: Float, topX: Float, topY: Float, leaf: Float, wood: Color, green: Color, t: Float, wind: Float, phase: Float) {
+internal fun DrawScope.palm(baseX: Float, baseY: Float, topX: Float, topY: Float, leaf: Float, wood: Color, green: Color, t: Float, wind: Float, phase: Float) {
     val length = size.height * leaf
     val sway = sin(t * 0.7f * wind + phase) * length * 0.07f * wind
     val base = Offset(size.width * baseX, size.height * baseY)
@@ -274,7 +261,7 @@ private fun DrawScope.legs(s: Float, t: Float, speed: Float, ink: Color, hips: F
     }
 }
 
-private fun DrawScope.deer(x: Float, y: Float, s: Float, t: Float, ink: Color) = translate(x, y) {
+internal fun DrawScope.deer(x: Float, y: Float, s: Float, t: Float, ink: Color) = translate(x, y) {
     legs(s, t, 5f, ink, floatArrayOf(-0.55f, -0.35f, 0.35f, 0.55f), s * 0.6f, s * 0.09f)
     drawOval(ink, Offset(-s * 0.75f, -s * 1.0f), Size(s * 1.5f, s * 0.55f))
     drawLine(ink, Offset(s * 0.55f, -s * 0.8f), Offset(s * 0.9f, -s * 1.3f), s * 0.2f, StrokeCap.Round)
@@ -286,7 +273,7 @@ private fun DrawScope.deer(x: Float, y: Float, s: Float, t: Float, ink: Color) =
     drawCircle(ink, s * 0.1f, Offset(-s * 0.75f, -s * 0.85f))
 }
 
-private fun DrawScope.cat(x: Float, y: Float, s: Float, t: Float, ink: Color) = translate(x, y) {
+internal fun DrawScope.cat(x: Float, y: Float, s: Float, t: Float, ink: Color) = translate(x, y) {
     legs(s, t, 7f, ink, floatArrayOf(-0.5f, -0.3f, 0.3f, 0.5f), s * 0.45f, s * 0.13f)
     drawOval(ink, Offset(-s * 0.7f, -s * 0.85f), Size(s * 1.4f, s * 0.55f))
     drawCircle(ink, s * 0.33f, Offset(s * 0.75f, -s * 0.85f))
@@ -303,7 +290,7 @@ private fun DrawScope.cat(x: Float, y: Float, s: Float, t: Float, ink: Color) = 
 }
 
 /** A mother duck followed by three ducklings, waddling. */
-private fun DrawScope.ducks(x: Float, y: Float, s: Float, t: Float, ink: Color, beak: Color) {
+internal fun DrawScope.ducks(x: Float, y: Float, s: Float, t: Float, ink: Color, beak: Color) {
     for (i in 0 until 4) {
         val k = if (i == 0) s else s * 0.6f
         val at = Offset(x - i * s * 2.1f, y - abs(sin(t * 6f + i)) * k * 0.2f)
@@ -313,7 +300,7 @@ private fun DrawScope.ducks(x: Float, y: Float, s: Float, t: Float, ink: Color, 
     }
 }
 
-private fun DrawScope.fireflies(t: Float) {
+internal fun DrawScope.fireflies(t: Float) {
     for (i in 0 until 24) {
         val x = ((i * 0.618f) % 1f + 0.02f * sin(t * 0.5f + i)) * size.width
         val y = (0.86f + (i * 7 % 10) * 0.011f + 0.015f * sin(t * 0.8f + i * 2f)) * size.height

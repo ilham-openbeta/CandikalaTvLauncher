@@ -88,4 +88,20 @@
     <string name="close">Close</string>
     <string name="close_needs_root">The window was closed, but the app may still be running. Allow root for Sunset Launcher to stop it.</string>
     <string name="full_screen">Full screen</string>
+    <string name="wallpaper">Wallpaper: %1$s</string>
+    <string name="wallpaper_title">Wallpaper</string>
+    <string name="scene_hills">Hills</string>
+    <string name="scene_desert">Desert</string>
+    <string name="scene_forest">Forest</string>
+    <string name="scene_waterfall">Waterfall</string>
+    <string name="scene_lake">Lake</string>
+    <string name="scene_mountain">Mountain</string>
+    <string name="scene_canyon">Canyon</string>
+    <string name="scene_sea">Sea</string>
+    <string name="scene_fields">Countryside</string>
+    <string name="scene_city">City</string>
+    <string name="scene_picture">My picture</string>
+    <string name="pictures_denied">Permission to read pictures was not given.</string>
+    <string name="pictures_loading">Looking for pictures…</string>
+    <string name="pictures_none">No pictures found. Copy one into the Download or Pictures folder, for example with LocalSend, then try again.</string>
 </resources>

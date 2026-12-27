@@ -10,8 +10,6 @@
     <string name="ramadan">Ramadan</string>
     <string name="fitr">Idul Fitri</string>
     <string name="adha">Idul Adha</string>
-    <string name="source">Kalender KHGT Muhammadiyah</string>
-    <string name="source_estimate">Tanggal Hijriah perkiraan (Umm al-Qura)</string>
     <string name="drawer">Semua</string>
     <string name="all_apps">Semua aplikasi</string>
     <string name="settings">Setelan</string>
@@ -110,4 +108,10 @@
     <string name="offset_hint">Tekan kiri atau kanan untuk mengatur menit tiap waktu.</string>
     <string name="offset_minutes">%1$s mnt</string>
     <string name="offset_reset">Kembalikan semua ke 0</string>
+    <string name="show_on_home">Tampilkan di layar utama</string>
+    <string name="hijri_calendar">Kalender Hijriah</string>
+    <string name="about">Tentang</string>
+    <string name="about_hijri">Tanggal Hijriah serta hitung mundur Ramadan dan Idul Fitri/Adha mengikuti Kalender Hijriah Global Tunggal (KHGT) Muhammadiyah untuk 1448 H. Tahun lain diperkirakan dengan Umm al-Qura dan bisa berbeda satu hari.</string>
+    <string name="about_prayers">Waktu salat dihitung di perangkat ini sesuai lokasi Anda, ditambah ihtiyat 2 menit. Cocokkan dengan masjid setempat.</string>
+    <string name="about_sources">Cuaca dan pencarian kota: Open-Meteo.com. Ayat hari ini: alquran.cloud.</string>
 </resources>

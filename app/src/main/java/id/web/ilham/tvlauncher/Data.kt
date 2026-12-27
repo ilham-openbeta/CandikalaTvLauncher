@@ -58,6 +58,18 @@ class Prefs(context: Context) {
             edit.apply()
         }
 
+    var showPrayers: Boolean
+        get() = store.getBoolean("showPrayers", true)
+        set(value) = store.edit().putBoolean("showPrayers", value).apply()
+
+    var showHijri: Boolean
+        get() = store.getBoolean("showHijri", true)
+        set(value) = store.edit().putBoolean("showHijri", value).apply()
+
+    var showAyah: Boolean
+        get() = store.getBoolean("showAyah", true)
+        set(value) = store.edit().putBoolean("showAyah", value).apply()
+
     /** Favourite package names in dock order; null until first chosen. */
     var favourites: List<String>?
         get() = store.getString("favourites", null)?.split(',')?.filter { it.isNotEmpty() }

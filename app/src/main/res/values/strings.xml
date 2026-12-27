@@ -10,8 +10,6 @@
     <string name="ramadan">Ramadan</string>
     <string name="fitr">Eid al-Fitr</string>
     <string name="adha">Eid al-Adha</string>
-    <string name="source">Muhammadiyah KHGT calendar</string>
-    <string name="source_estimate">Hijri date estimated (Umm al-Qura)</string>
     <string name="drawer">All apps</string>
     <string name="all_apps">All apps</string>
     <string name="settings">Settings</string>
@@ -110,4 +108,10 @@
     <string name="offset_hint">Press left or right to adjust a time by minutes.</string>
     <string name="offset_minutes">%1$s min</string>
     <string name="offset_reset">Reset all to 0</string>
+    <string name="show_on_home">Show on home screen</string>
+    <string name="hijri_calendar">Hijri calendar</string>
+    <string name="about">About</string>
+    <string name="about_hijri">Hijri dates and Ramadan/Eid countdowns follow Muhammadiyah\'s Global Single Hijri Calendar (KHGT) for 1448 H. Other years are estimated with Umm al-Qura and can differ by a day.</string>
+    <string name="about_prayers">Prayer times are calculated on this device for your location, with 2 minutes added as a precaution. Check them against your local mosque.</string>
+    <string name="about_sources">Weather and city search: Open-Meteo.com. Ayah of the day: alquran.cloud.</string>
 </resources>

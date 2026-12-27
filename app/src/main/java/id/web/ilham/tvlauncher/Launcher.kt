@@ -105,6 +105,11 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     var confirmOriginal by remember { mutableStateOf(false) }
     var permissionsOpen by remember { mutableStateOf(false) }
     var prayersOpen by remember { mutableStateOf(false) }
+    var showPrayers by remember { mutableStateOf(prefs.showPrayers) }
+    var showHijri by remember { mutableStateOf(prefs.showHijri) }
+    var showAyah by remember { mutableStateOf(prefs.showAyah) }
+    var shownOpen by remember { mutableStateOf(false) }
+    var aboutOpen by remember { mutableStateOf(false) }
     var prayerOffsets by remember { mutableStateOf(prefs.prayerOffsets) }
     var scene by remember { mutableStateOf(prefs.scene) }
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -147,7 +152,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     LaunchedEffect(Unit) { picture = withContext(Dispatchers.IO) { Pictures.chosen(context.applicationContext) } }
 
     val today = now.toLocalDate()
-    LaunchedEffect(today, resumes) {
+    LaunchedEffect(today, resumes, showAyah) {
+        if (!showAyah) return@LaunchedEffect
         while (true) {
             val result = withContext(Dispatchers.IO) { Ayahs.load(context.applicationContext, today) }
             if (result != null) {
@@ -199,6 +205,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         locationOpen = false
         permissionsOpen = false
         prayersOpen = false
+        shownOpen = false
+        aboutOpen = false
         scenesOpen = false
         picturesOpen = false
         confirmOriginal = false
@@ -225,8 +233,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         if (drawerOpen) {
             Drawer(apps, onOpen = { context.open(it.intent) }, onMenu = { menuFor = it })
         } else {
-            Header(now, city, weather, subuhAngle, prayerOffsets, clock24)
-            ayah?.let { AyahCard(it, Modifier.align(Alignment.TopEnd).padding(top = 110.dp, end = 57.dp)) }
+            Header(now, city, weather, subuhAngle, prayerOffsets, clock24, showPrayers, showHijri)
+            ayah?.takeIf { showAyah }?.let { AyahCard(it, Modifier.align(Alignment.TopEnd).padding(top = 110.dp, end = 57.dp)) }
             val floating = NotificationService.pictureInPicture != null
             val track = NowPlaying.track.takeIf { floating || settledResume == resumes }
             if (track != null || floating) {
@@ -343,6 +351,16 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                 settingsFocus = R.string.prayer_times
                 prayersOpen = true
             },
+            onShown = {
+                settingsOpen = false
+                settingsFocus = R.string.show_on_home
+                shownOpen = true
+            },
+            onAbout = {
+                settingsOpen = false
+                settingsFocus = R.string.about
+                aboutOpen = true
+            },
             onWallpaper = {
                 settingsOpen = false
                 settingsFocus = R.string.wallpaper
@@ -368,6 +386,25 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             },
         ) {
             prayersOpen = false
+            settingsOpen = true
+        }
+    }
+    if (shownOpen) {
+        val back = {
+            shownOpen = false
+            settingsOpen = true
+        }
+        ShownDialog(
+            showPrayers, showHijri, showAyah,
+            onPrayers = { showPrayers = it; prefs.showPrayers = it },
+            onHijri = { showHijri = it; prefs.showHijri = it },
+            onAyah = { showAyah = it; prefs.showAyah = it },
+            onDismiss = back,
+        )
+    }
+    if (aboutOpen) {
+        AboutDialog {
+            aboutOpen = false
             settingsOpen = true
         }
     }
@@ -443,7 +480,7 @@ private fun Context.open(intent: Intent) {
 }
 
 @Composable
-private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle: Int, offsets: Map<Prayer, Int>, clock24: Boolean) {
+private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle: Int, offsets: Map<Prayer, Int>, clock24: Boolean, showPrayers: Boolean, showHijri: Boolean) {
     val locale = Locale.getDefault()
     val today = now.toLocalDate()
     val offset = ZoneId.systemDefault().rules.getOffset(now).totalSeconds / 3600.0
@@ -479,38 +516,43 @@ private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle
             }
         }
         val label = prayers[next.ordinal] + if (upcoming == null) " " + stringResource(R.string.tomorrow) else ""
-        Label(
-            "$label  ${stringResource(R.string.countdown, minutes / 60, minutes % 60)}   |   ${hijri.day} ${months[hijri.month - 1]} ${hijri.year} H",
-            17.sp, modifier = Modifier.padding(bottom = 6.dp),
-        )
+        val line = listOfNotNull(
+            "$label  ${stringResource(R.string.countdown, minutes / 60, minutes % 60)}".takeIf { showPrayers },
+            "${hijri.day} ${months[hijri.month - 1]} ${hijri.year} H".takeIf { showHijri },
+        ).joinToString("   |   ")
+        if (line.isNotEmpty()) Label(line, 17.sp, modifier = Modifier.padding(bottom = 6.dp))
+        if (!showPrayers && !showHijri) return@Column
 
         Column(Modifier.width(430.dp).clip(RoundedCornerShape(8.dp)).background(Panel).border(1.dp, Accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))) {
-            Row {
-                Prayer.entries.forEach { prayer ->
-                    Column(
-                        Modifier.weight(1f).background(if (prayer == next) Accent.copy(alpha = 0.3f) else Color.Transparent)
-                            .padding(horizontal = 9.dp, vertical = 7.dp),
-                    ) {
-                        Label(prayers[prayer.ordinal], 14.sp, prayerColors[prayer.ordinal])
-                        Label(times.getValue(prayer).format(DateTimeFormatter.ofPattern("HH:mm")), 22.sp, weight = FontWeight.SemiBold)
+            if (showPrayers) {
+                Row {
+                    Prayer.entries.forEach { prayer ->
+                        Column(
+                            Modifier.weight(1f).background(if (prayer == next) Accent.copy(alpha = 0.3f) else Color.Transparent)
+                                .padding(horizontal = 9.dp, vertical = 7.dp),
+                        ) {
+                            Label(prayers[prayer.ordinal], 14.sp, prayerColors[prayer.ordinal])
+                            Label(times.getValue(prayer).format(DateTimeFormatter.ofPattern("HH:mm")), 22.sp, weight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Outline))
-            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                val formatter = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
-                listOf(Triple(R.string.ramadan, 9, 1), Triple(R.string.fitr, 10, 1), Triple(R.string.adha, 12, 10)).forEachIndexed { index, (name, month, day) ->
-                    val date = Hijri.next(today, month, day)
-                    if (index > 0) Box(Modifier.size(1.dp, 50.dp).background(Outline))
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Label(stringResource(name), 15.sp)
-                        Label(stringResource(R.string.days_left, ChronoUnit.DAYS.between(today, date)), 17.sp, weight = FontWeight.Bold)
-                        Label(date.format(formatter), 13.sp, TextSoft)
+            if (showPrayers && showHijri) Box(Modifier.fillMaxWidth().height(1.dp).background(Outline))
+            if (showHijri) {
+                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val formatter = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+                    listOf(Triple(R.string.ramadan, 9, 1), Triple(R.string.fitr, 10, 1), Triple(R.string.adha, 12, 10)).forEachIndexed { index, (name, month, day) ->
+                        val date = Hijri.next(today, month, day)
+                        if (index > 0) Box(Modifier.size(1.dp, 50.dp).background(Outline))
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                            Label(stringResource(name), 15.sp)
+                            Label(stringResource(R.string.days_left, ChronoUnit.DAYS.between(today, date)), 17.sp, weight = FontWeight.Bold)
+                            Label(date.format(formatter), 13.sp, TextSoft)
+                        }
                     }
                 }
             }
         }
-        Label(stringResource(if (hijri.official) R.string.source else R.string.source_estimate), 11.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -724,6 +766,8 @@ private fun SettingsDialog(
     onClock24: (Boolean) -> Unit,
     onTakeHome: (Boolean) -> Unit,
     onPrayers: () -> Unit,
+    onShown: () -> Unit,
+    onAbout: () -> Unit,
     onLocation: () -> Unit,
     onWallpaper: () -> Unit,
     onPermissions: () -> Unit,
@@ -737,9 +781,49 @@ private fun SettingsDialog(
         MenuItem(stringResource(R.string.wallpaper, stringResource(scene.label)), entry(R.string.wallpaper), onClick = onWallpaper)
         MenuItem(stringResource(if (clock24) R.string.clock_24 else R.string.clock_12)) { onClock24(!clock24) }
         MenuItem(stringResource(R.string.prayer_times), entry(R.string.prayer_times), onClick = onPrayers)
+        MenuItem(stringResource(R.string.show_on_home), entry(R.string.show_on_home), onClick = onShown)
         MenuItem(stringResource(if (takeHome) R.string.use_original else R.string.use_this), entry(R.string.use_original)) { onTakeHome(!takeHome) }
         MenuItem(stringResource(R.string.permissions), entry(R.string.permissions), onClick = onPermissions)
         MenuItem(stringResource(R.string.system_settings)) { context.open(Intent(Settings.ACTION_SETTINGS)) }
+        MenuItem(stringResource(R.string.about), entry(R.string.about), onClick = onAbout)
+    }
+}
+
+/** Which of the Islamic features appear on the home screen. */
+@Composable
+private fun ShownDialog(
+    prayers: Boolean,
+    hijri: Boolean,
+    ayah: Boolean,
+    onPrayers: (Boolean) -> Unit,
+    onHijri: (Boolean) -> Unit,
+    onAyah: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val first = remember { FocusRequester() }
+    DialogBox(stringResource(R.string.show_on_home), onDismiss) {
+        LaunchedEffect(Unit) { delay(100); runCatching { first.requestFocus() } }
+        @Composable
+        fun toggle(name: Int, on: Boolean, modifier: Modifier = Modifier, change: (Boolean) -> Unit) =
+            MenuItem("${if (on) "☑" else "☐"}  ${stringResource(name)}", modifier) { change(!on) }
+        toggle(R.string.prayer_times, prayers, Modifier.focusRequester(first), onPrayers)
+        toggle(R.string.hijri_calendar, hijri, change = onHijri)
+        toggle(R.string.ayah_of_day, ayah, change = onAyah)
+    }
+}
+
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+    val close = remember { FocusRequester() }
+    DialogBox(stringResource(R.string.about), onDismiss, 440.dp) {
+        LaunchedEffect(Unit) { delay(100); runCatching { close.requestFocus() } }
+        Label("${stringResource(R.string.app_name)} $version", 15.sp, weight = FontWeight.SemiBold)
+        listOf(R.string.about_hijri, R.string.about_prayers, R.string.about_sources).forEach {
+            BasicText(stringResource(it), Modifier.padding(top = 8.dp), TextStyle(TextSoft, 12.sp))
+        }
+        MenuItem(stringResource(R.string.close), Modifier.padding(top = 8.dp).focusRequester(close), onClick = onDismiss)
     }
 }
 

@@ -50,6 +50,14 @@ class Prefs(context: Context) {
         get() = store.getInt("subuh", 20)
         set(value) = store.edit().putInt("subuh", value).apply()
 
+    var prayerOffsets: Map<Prayer, Int>
+        get() = Prayer.entries.associateWith { store.getInt("offset_${it.name}", 0) }
+        set(value) {
+            val edit = store.edit()
+            value.forEach { (prayer, minutes) -> edit.putInt("offset_${prayer.name}", minutes) }
+            edit.apply()
+        }
+
     /** Favourite package names in dock order; null until first chosen. */
     var favourites: List<String>?
         get() = store.getString("favourites", null)?.split(',')?.filter { it.isNotEmpty() }

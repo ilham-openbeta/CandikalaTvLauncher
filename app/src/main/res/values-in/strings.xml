@@ -106,4 +106,8 @@
     <string name="scene_paper">Potongan kertas</string>
     <string name="scene_pixel">Seni piksel</string>
     <string name="scene_chalk">Papan tulis kapur</string>
+    <string name="prayer_times">Waktu salat</string>
+    <string name="offset_hint">Tekan kiri atau kanan untuk mengatur menit tiap waktu.</string>
+    <string name="offset_minutes">%1$s mnt</string>
+    <string name="offset_reset">Kembalikan semua ke 0</string>
 </resources>

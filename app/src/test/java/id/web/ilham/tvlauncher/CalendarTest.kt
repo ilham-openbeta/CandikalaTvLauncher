@@ -13,6 +13,16 @@ class CalendarTest {
     private val date = LocalDate.of(2026, 11, 12)
 
     @Test
+    fun offsetsMoveOnlyTheirOwnPrayer() {
+        val date = LocalDate.of(2026, 12, 27)
+        val plain = PrayerTimes.of(date, -7.3305, 110.5084, 7.0)
+        val moved = PrayerTimes.of(date, -7.3305, 110.5084, 7.0, offsets = mapOf(Prayer.SUBUH to 3, Prayer.ISYA to -2))
+        assertEquals(plain.getValue(Prayer.SUBUH).plusMinutes(3), moved.getValue(Prayer.SUBUH))
+        assertEquals(plain.getValue(Prayer.ISYA).minusMinutes(2), moved.getValue(Prayer.ISYA))
+        assertEquals(plain.getValue(Prayer.MAGHRIB), moved.getValue(Prayer.MAGHRIB))
+    }
+
+    @Test
     fun prayerTimesMatchReference() {
         val times = PrayerTimes.of(date, -7.3305, 110.5084, 7.0, elevationMetres = 600.0)
         val expected = mapOf(

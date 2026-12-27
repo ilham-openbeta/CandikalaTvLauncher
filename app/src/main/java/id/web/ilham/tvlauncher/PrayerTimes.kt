@@ -10,7 +10,12 @@ enum class Prayer { SUBUH, DZUHUR, ASHAR, MAGHRIB, ISYA }
 object PrayerTimes {
     private const val IHTIYAT_MINUTES = 2.0
 
-    fun of(date: LocalDate, latitude: Double, longitude: Double, utcOffsetHours: Double, subuhAngle: Double = 20.0, elevationMetres: Double = 0.0): Map<Prayer, LocalTime> {
+    fun of(
+        date: LocalDate, latitude: Double, longitude: Double, utcOffsetHours: Double, subuhAngle: Double = 20.0,
+        elevationMetres: Double = 0.0,
+        /** The owner's own correction in minutes, to match the local mosque or timetable. */
+        offsets: Map<Prayer, Int> = emptyMap(),
+    ): Map<Prayer, LocalTime> {
         // Sun position at local noon (NOAA approximation).
         val days = date.toEpochDay() - LocalDate.of(2000, 1, 1).toEpochDay() - longitude / 360.0
         val g = Math.toRadians((357.529 + 0.98560028 * days).mod(360.0))
@@ -35,12 +40,13 @@ object PrayerTimes {
             val minutes = ceil(hours * 60.0 + IHTIYAT_MINUTES).toInt().mod(24 * 60)
             return LocalTime.of(minutes / 60, minutes % 60)
         }
-        return mapOf(
+        val calculated = mapOf(
             Prayer.SUBUH to time(noon - hoursFromNoon(-subuhAngle)),
             Prayer.DZUHUR to time(noon),
             Prayer.ASHAR to time(noon + hoursFromNoon(asharAltitude)),
             Prayer.MAGHRIB to time(noon + hoursFromNoon(-(0.833 + 0.0347 * sqrt(elevationMetres.coerceAtLeast(0.0))))),
             Prayer.ISYA to time(noon + hoursFromNoon(-18.0)),
         )
+        return calculated.mapValues { (prayer, at) -> at.plusMinutes((offsets[prayer] ?: 0).toLong()) }
     }
 }

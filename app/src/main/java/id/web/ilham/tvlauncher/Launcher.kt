@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -103,6 +104,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     var takeHome by remember { mutableStateOf(prefs.takeHome) }
     var confirmOriginal by remember { mutableStateOf(false) }
     var permissionsOpen by remember { mutableStateOf(false) }
+    var prayersOpen by remember { mutableStateOf(false) }
+    var prayerOffsets by remember { mutableStateOf(prefs.prayerOffsets) }
     var scene by remember { mutableStateOf(prefs.scene) }
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
     var scenesOpen by remember { mutableStateOf(false) }
@@ -155,8 +158,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         }
     }
     val offset = ZoneId.systemDefault().rules.getOffset(now).totalSeconds / 3600.0
-    val todayTimes = remember(today, city, subuhAngle) {
-        PrayerTimes.of(today, city.latitude, city.longitude, offset, subuhAngle.toDouble(), city.elevation)
+    val todayTimes = remember(today, city, subuhAngle, prayerOffsets) {
+        PrayerTimes.of(today, city.latitude, city.longitude, offset, subuhAngle.toDouble(), city.elevation, prayerOffsets)
     }
     val sky = DayCycle.at(DayCycle.minuteOf(now.toLocalTime()), todayTimes)
 
@@ -195,6 +198,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         settingsOpen = false
         locationOpen = false
         permissionsOpen = false
+        prayersOpen = false
         scenesOpen = false
         picturesOpen = false
         confirmOriginal = false
@@ -221,7 +225,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
         if (drawerOpen) {
             Drawer(apps, onOpen = { context.open(it.intent) }, onMenu = { menuFor = it })
         } else {
-            Header(now, city, weather, subuhAngle, clock24)
+            Header(now, city, weather, subuhAngle, prayerOffsets, clock24)
             ayah?.let { AyahCard(it, Modifier.align(Alignment.TopEnd).padding(top = 110.dp, end = 57.dp)) }
             val floating = NotificationService.pictureInPicture != null
             val track = NowPlaying.track.takeIf { floating || settledResume == resumes }
@@ -313,7 +317,7 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
     }
     if (settingsOpen) {
         SettingsDialog(
-            city, subuhAngle, scene, takeHome, clock24, settingsFocus, onDismiss = { settingsOpen = false },
+            city, scene, takeHome, clock24, settingsFocus, onDismiss = { settingsOpen = false },
             onClock24 = {
                 clock24 = it
                 prefs.clock24 = it
@@ -329,14 +333,15 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                     confirmOriginal = true
                 }
             },
-            onSubuh = {
-                subuhAngle = it
-                prefs.subuhAngle = it
-            },
             onLocation = {
                 settingsOpen = false
                 settingsFocus = R.string.location_menu
                 locationOpen = true
+            },
+            onPrayers = {
+                settingsOpen = false
+                settingsFocus = R.string.prayer_times
+                prayersOpen = true
             },
             onWallpaper = {
                 settingsOpen = false
@@ -349,6 +354,22 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
                 permissionsOpen = true
             },
         )
+    }
+    if (prayersOpen) {
+        PrayerDialog(
+            subuhAngle, prayerOffsets, todayTimes,
+            onSubuh = {
+                subuhAngle = it
+                prefs.subuhAngle = it
+            },
+            onOffsets = {
+                prayerOffsets = it
+                prefs.prayerOffsets = it
+            },
+        ) {
+            prayersOpen = false
+            settingsOpen = true
+        }
     }
     if (locationOpen) {
         // Back returns to the settings menu; choosing a place closes it.
@@ -422,12 +443,12 @@ private fun Context.open(intent: Intent) {
 }
 
 @Composable
-private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle: Int, clock24: Boolean) {
+private fun Header(now: LocalDateTime, city: City, weather: Weather?, subuhAngle: Int, offsets: Map<Prayer, Int>, clock24: Boolean) {
     val locale = Locale.getDefault()
     val today = now.toLocalDate()
     val offset = ZoneId.systemDefault().rules.getOffset(now).totalSeconds / 3600.0
-    fun timesOn(date: LocalDate) = PrayerTimes.of(date, city.latitude, city.longitude, offset, subuhAngle.toDouble(), city.elevation)
-    val times = remember(today, city, subuhAngle) { timesOn(today) }
+    fun timesOn(date: LocalDate) = PrayerTimes.of(date, city.latitude, city.longitude, offset, subuhAngle.toDouble(), city.elevation, offsets)
+    val times = remember(today, city, subuhAngle, offsets) { timesOn(today) }
     val upcoming = Prayer.entries.firstOrNull { times.getValue(it).atDate(today) > now }
     val next = upcoming ?: Prayer.SUBUH
     val nextAt = if (upcoming != null) times.getValue(next).atDate(today) else timesOn(today.plusDays(1)).getValue(next).atDate(today.plusDays(1))
@@ -695,7 +716,6 @@ private fun AppMenu(app: App, isFavourite: Boolean, onDismiss: () -> Unit, onTog
 @Composable
 private fun SettingsDialog(
     city: City,
-    subuhAngle: Int,
     scene: Scene,
     takeHome: Boolean,
     clock24: Boolean,
@@ -703,7 +723,7 @@ private fun SettingsDialog(
     onDismiss: () -> Unit,
     onClock24: (Boolean) -> Unit,
     onTakeHome: (Boolean) -> Unit,
-    onSubuh: (Int) -> Unit,
+    onPrayers: () -> Unit,
     onLocation: () -> Unit,
     onWallpaper: () -> Unit,
     onPermissions: () -> Unit,
@@ -716,12 +736,53 @@ private fun SettingsDialog(
         MenuItem(stringResource(R.string.location_menu, city.name), entry(R.string.location_menu), onClick = onLocation)
         MenuItem(stringResource(R.string.wallpaper, stringResource(scene.label)), entry(R.string.wallpaper), onClick = onWallpaper)
         MenuItem(stringResource(if (clock24) R.string.clock_24 else R.string.clock_12)) { onClock24(!clock24) }
-        MenuItem(stringResource(if (subuhAngle == 20) R.string.subuh_kemenag else R.string.subuh_muhammadiyah)) {
-            onSubuh(if (subuhAngle == 20) 18 else 20)
-        }
+        MenuItem(stringResource(R.string.prayer_times), entry(R.string.prayer_times), onClick = onPrayers)
         MenuItem(stringResource(if (takeHome) R.string.use_original else R.string.use_this), entry(R.string.use_original)) { onTakeHome(!takeHome) }
         MenuItem(stringResource(R.string.permissions), entry(R.string.permissions), onClick = onPermissions)
         MenuItem(stringResource(R.string.system_settings)) { context.open(Intent(Settings.ACTION_SETTINGS)) }
+    }
+}
+
+private const val MAX_OFFSET = 30
+
+/** The Subuh method and a correction for each prayer. Left and right change the minutes of the chosen row. */
+@Composable
+private fun PrayerDialog(
+    subuhAngle: Int,
+    offsets: Map<Prayer, Int>,
+    times: Map<Prayer, LocalTime>,
+    onSubuh: (Int) -> Unit,
+    onOffsets: (Map<Prayer, Int>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val first = remember { FocusRequester() }
+    val names = stringArrayResource(R.array.prayers)
+    DialogBox(stringResource(R.string.prayer_times), onDismiss, 360.dp) {
+        LaunchedEffect(Unit) { delay(100); runCatching { first.requestFocus() } }
+        MenuItem(stringResource(if (subuhAngle == 20) R.string.subuh_kemenag else R.string.subuh_muhammadiyah), Modifier.focusRequester(first)) {
+            onSubuh(if (subuhAngle == 20) 18 else 20)
+        }
+        BasicText(stringResource(R.string.offset_hint), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), TextStyle(TextSoft, 12.sp))
+        Prayer.entries.forEach { prayer ->
+            val minutes = offsets[prayer] ?: 0
+            fun set(value: Int) = onOffsets(offsets + (prayer to value))
+            val keys = Modifier.onPreviewKeyEvent { event ->
+                val step = when (event.key) {
+                    Key.DirectionLeft -> -1
+                    Key.DirectionRight -> 1
+                    else -> return@onPreviewKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown) set((minutes + step).coerceIn(-MAX_OFFSET, MAX_OFFSET))
+                true
+            }
+            val shown = if (minutes > 0) "+$minutes" else "$minutes"
+            val at = times.getValue(prayer).format(DateTimeFormatter.ofPattern("HH:mm"))
+            // OK steps upwards too, and starts again from the bottom after the top.
+            MenuItem("${names[prayer.ordinal]}  $at     ◀  ${stringResource(R.string.offset_minutes, shown)}  ▶", keys) {
+                set(if (minutes >= MAX_OFFSET) -MAX_OFFSET else minutes + 1)
+            }
+        }
+        MenuItem(stringResource(R.string.offset_reset)) { onOffsets(Prayer.entries.associateWith { 0 }) }
     }
 }
 

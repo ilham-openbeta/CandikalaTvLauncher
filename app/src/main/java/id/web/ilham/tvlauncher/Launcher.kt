@@ -223,11 +223,8 @@ fun Launcher(prefs: Prefs, apps: List<App>, resumes: Int, homePresses: Int) {
             if (track != null || floating) {
                 val app = track?.let { byName[it.packageName] }
                 NowPlayingCard(track, app, floating, Modifier.padding(start = 60.dp, top = 265.dp), onClose = {
-                    // The window's app is known only by its name.
-                    val window = if (floating) apps.firstOrNull { it.label == NotificationService.pictureInPictureTitle }?.packageName else null
-                    NowPlaying.end()
+                    NowPlaying.end(context)
                     NotificationService.closePictureInPicture()
-                    AppCloser.close(context, setOfNotNull(window, track?.packageName))
                 }) {
                     if (!NotificationService.expandPictureInPicture() && track != null) {
                         if (runCatching { track.open?.send() != null }.getOrDefault(false).not()) app?.let { context.open(it.intent) }

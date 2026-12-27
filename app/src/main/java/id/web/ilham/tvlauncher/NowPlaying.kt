@@ -4,10 +4,16 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,6 +40,9 @@ object NowPlaying {
     private var manager: MediaSessionManager? = null
     private var controllers = emptyList<MediaController>()
     private var current: MediaController? = null
+
+    /** Sessions the owner closed from the card; they stay off it until they play again. */
+    private val dismissed = mutableSetOf<MediaSession.Token>()
 
     private val callback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) = choose()
@@ -66,9 +75,12 @@ object NowPlaying {
 
     private fun choose() {
         // A session that is playing wins over a paused one.
-        val playing = controllers.filter { it.playbackState?.state in setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING) }
+        val playing = controllers.filter(::isPlaying)
+        playing.forEach { dismissed.remove(it.sessionToken) }
         val chosen = playing.firstOrNull { title(it.metadata) != null } ?: playing.firstOrNull()
-            ?: controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PAUSED && title(it.metadata) != null }
+            ?: controllers.firstOrNull {
+                it.playbackState?.state == PlaybackState.STATE_PAUSED && title(it.metadata) != null && it.sessionToken !in dismissed
+            }
         current = chosen
         val metadata = chosen?.metadata
         track = if (chosen == null) {
@@ -99,8 +111,29 @@ object NowPlaying {
         if (track?.playing == true) controls.pause() else controls.play()
     }
 
-    fun end() {
-        current?.transportControls?.stop()
+    private fun isPlaying(controller: MediaController) =
+        controller.playbackState?.state in setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING)
+
+    /**
+     * Stops whatever is playing without closing any app. Media sessions are told to stop, and the audio is
+     * taken over for a moment, which also silences players that have no session.
+     */
+    fun end(context: Context) {
+        (controllers.filter(::isPlaying) + listOfNotNull(current)).distinctBy { it.sessionToken }.forEach {
+            dismissed.add(it.sessionToken)
+            // Some players only understand one of the two.
+            it.transportControls.pause()
+            it.transportControls.stop()
+        }
+        val audio = context.applicationContext.getSystemService(AudioManager::class.java) ?: return
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+            .setOnAudioFocusChangeListener {}
+            .build()
+        if (audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            Handler(Looper.getMainLooper()).postDelayed({ audio.abandonAudioFocusRequest(request) }, 1000)
+        }
+        choose()
     }
 
     fun next() {

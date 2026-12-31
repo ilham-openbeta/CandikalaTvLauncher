@@ -1,4 +1,4 @@
-package id.web.ilham.tvlauncher
+package id.web.ilham.candikala
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

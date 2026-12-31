@@ -4,7 +4,7 @@ Panduan untuk Claude Code saat bekerja di repositori ini.
 
 ## Gambaran Proyek
 
-**Sunset Launcher** adalah launcher Android TV (Kotlin + Jetpack Compose). Nama aplikasi: Sunset Launcher. Application ID: `id.web.ilham.tvlauncher`. Satu activity (`MainActivity`), tanpa library jaringan atau database pihak ketiga.
+**Candikala Launcher** adalah launcher Android TV (Kotlin + Jetpack Compose). Nama aplikasi: Candikala Launcher. Application ID: `id.web.ilham.candikala`. Satu activity (`MainActivity`), tanpa library jaringan atau database pihak ketiga.
 
 Fitur utama: jam, cuaca (Open-Meteo), waktu salat, kalender Hijriah, ayat harian (alquran.cloud), wallpaper animasi yang digambar dengan Canvas Compose, dok aplikasi, daftar semua aplikasi, notifikasi, kontrol media, gambar dalam gambar, aplikasi terbaru, dan layanan aksesibilitas untuk tombol Home.
 
@@ -26,11 +26,11 @@ Tidak ada lint, formatter, atau CI khusus. Cukup build dan unit test.
 - AGP `9.5.3`, Kotlin Compose plugin `2.4.21`, Gradle wrapper `9.9.2`.
 - Hanya dependency Compose (BOM `2026.06.00`), `activity-compose`, Material3, dan JUnit untuk test. Jangan tambah library baru tanpa alasan kuat; JSON memakai `org.json`, preferensi memakai `SharedPreferences`.
 - Versi aplikasi ada di `app/build.gradle.kts` (`versionCode`, `versionName`). Naikkan keduanya untuk setiap rilis.
-- Build release sengaja memakai signing config debug (sideload, bukan Play Store). Jangan ubah ke signing rilis tanpa diminta.
+- Build release ditandatangani dengan `release-keystore.jks` lewat `keystore.properties` (keduanya di luar git). Jangan pernah commit, cetak, atau ganti kunci itu.
 
 ## Struktur File
 
-Semua kode ada di `app/src/main/java/id/web/ilham/tvlauncher/`:
+Semua kode ada di `app/src/main/java/id/web/ilham/candikala/`:
 
 - `MainActivity.kt` — activity tunggal, memuat daftar aplikasi di `onResume`, meneruskan tombol ke `PipControls`.
 - `Launcher.kt` — seluruh UI Compose: header, kartu ayat, kontrol media, dok, drawer, semua dialog (Setelan, Lokasi, Wallpaper, Waktu salat, Izin, Tentang, Notifikasi, Aplikasi terbaru).

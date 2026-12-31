@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Sunset Launcher</string>
+    <string name="app_name">Candikala Launcher</string>
     <string name="morning">Selamat pagi</string>
     <string name="day">Selamat siang</string>
     <string name="afternoon">Selamat sore</string>
@@ -54,7 +54,7 @@
     <string name="ayah_of_day">Ayat hari ini</string>
     <string name="subuh_kemenag">Subuh: Kemenag (20°)</string>
     <string name="subuh_muhammadiyah">Subuh: Muhammadiyah (18°)</string>
-    <string name="home_service">Membuka Sunset Launcher saat tombol Home ditekan. Hanya membaca tombol remote dan tidak mengumpulkan apa pun.</string>
+    <string name="home_service">Membuka Candikala Launcher saat tombol Home ditekan. Hanya membaca tombol remote dan tidak mengumpulkan apa pun.</string>
     <string name="notifications">Notifikasi</string>
     <string name="no_notifications">Tidak ada notifikasi</string>
     <string name="clear_all">Hapus semua</string>
@@ -72,11 +72,11 @@
     <string name="play_pause">Putar atau jeda</string>
     <string name="next">Berikutnya</string>
     <string name="use_original">Pakai launcher asli</string>
-    <string name="use_this">Pakai Sunset Launcher untuk Home</string>
+    <string name="use_this">Pakai Candikala Launcher untuk Home</string>
     <string name="clock_24">Jam: 24 jam</string>
     <string name="clock_12">Jam: 12 jam</string>
     <string name="pip_window">Jendela gambar dalam gambar</string>
-    <string name="use_original_explained">Tombol Home akan membuka launcher asli. Untuk kembali, buka Sunset Launcher dari daftar aplikasi lalu ubah di Setelan.</string>
+    <string name="use_original_explained">Tombol Home akan membuka launcher asli. Untuk kembali, buka Candikala Launcher dari daftar aplikasi lalu ubah di Setelan.</string>
     <string name="cancel">Batal</string>
     <string name="use_original_confirm">Ya, pakai launcher asli</string>
     <string name="location_menu">Lokasi: %1$s</string>
@@ -118,7 +118,7 @@
     <string name="open_app">Buka</string>
     <string name="force_stop_info">Info aplikasi (paksa berhenti)</string>
     <string name="usage_access">Akses penggunaan</string>
-    <string name="usage_needed">Izinkan akses penggunaan untuk Sunset Launcher agar aplikasi yang baru dibuka terlihat.</string>
+    <string name="usage_needed">Izinkan akses penggunaan untuk Candikala Launcher agar aplikasi yang baru dibuka terlihat.</string>
     <string name="recent_none">Belum ada aplikasi yang dibuka.</string>
     <string name="sound_playing">Suara masih diputar</string>
     <string name="sound_playing_hint">Cari aplikasinya lalu paksa berhenti.</string>

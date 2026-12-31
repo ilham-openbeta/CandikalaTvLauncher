@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Sunset Launcher</string>
+    <string name="app_name">Candikala Launcher</string>
     <string name="morning">Good morning</string>
     <string name="day">Good day</string>
     <string name="afternoon">Good afternoon</string>
@@ -54,7 +54,7 @@
     <string name="ayah_of_day">Ayah of the day</string>
     <string name="subuh_kemenag">Subuh: Kemenag (20°)</string>
     <string name="subuh_muhammadiyah">Subuh: Muhammadiyah (18°)</string>
-    <string name="home_service">Opens Sunset Launcher when the Home button is pressed. It reads remote key presses only and collects nothing.</string>
+    <string name="home_service">Opens Candikala Launcher when the Home button is pressed. It reads remote key presses only and collects nothing.</string>
     <string name="notifications">Notifications</string>
     <string name="no_notifications">No notifications</string>
     <string name="clear_all">Clear all</string>
@@ -72,11 +72,11 @@
     <string name="play_pause">Play or pause</string>
     <string name="next">Next</string>
     <string name="use_original">Use the original launcher</string>
-    <string name="use_this">Use Sunset Launcher for Home</string>
+    <string name="use_this">Use Candikala Launcher for Home</string>
     <string name="clock_24">Clock: 24-hour</string>
     <string name="clock_12">Clock: 12-hour</string>
     <string name="pip_window">Picture-in-picture window</string>
-    <string name="use_original_explained">Home will open the original launcher. To switch back, open Sunset Launcher from the app list and change it in Settings.</string>
+    <string name="use_original_explained">Home will open the original launcher. To switch back, open Candikala Launcher from the app list and change it in Settings.</string>
     <string name="cancel">Cancel</string>
     <string name="use_original_confirm">Yes, use the original</string>
     <string name="location_menu">Location: %1$s</string>
@@ -118,7 +118,7 @@
     <string name="open_app">Open</string>
     <string name="force_stop_info">App info (force stop)</string>
     <string name="usage_access">Usage access</string>
-    <string name="usage_needed">Allow usage access for Sunset Launcher to see recently opened apps.</string>
+    <string name="usage_needed">Allow usage access for Candikala Launcher to see recently opened apps.</string>
     <string name="recent_none">No apps opened recently.</string>
     <string name="sound_playing">Sound is still playing</string>
     <string name="sound_playing_hint">Find the app and force stop it.</string>

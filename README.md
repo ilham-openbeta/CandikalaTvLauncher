@@ -1,6 +1,6 @@
-# Sunset Launcher
+# Candikala Launcher
 
-Sunset Launcher adalah launcher Android TV yang dibuat untuk TV box dan Smart TV berbasis Android. Launcher ini menampilkan jam, cuaca, waktu salat, kalender Hijriah, dan ayat harian di layar utama. Tampilannya memakai wallpaper animasi yang digambar langsung oleh kode, ditambah dukungan foto pribadi sebagai wallpaper.
+Candikala Launcher adalah launcher Android TV yang dibuat untuk TV box dan Smart TV berbasis Android. Launcher ini menampilkan jam, cuaca, waktu salat, kalender Hijriah, dan ayat harian di layar utama. Tampilannya memakai wallpaper animasi yang digambar langsung oleh kode, ditambah dukungan foto pribadi sebagai wallpaper.
 
 ## Fitur
 
@@ -12,7 +12,7 @@ Sunset Launcher adalah launcher Android TV yang dibuat untuk TV box dan Smart TV
 - 14 pilihan wallpaper: 13 pemandangan animasi dan satu gambar pribadi.
 - Dok aplikasi yang bisa diatur, daftar semua aplikasi, dan menu tiap aplikasi (sematkan, geser, info, copot pemasangan).
 - Notifikasi, kontrol pemutar musik, jendela gambar dalam gambar (picture-in-picture), dan daftar aplikasi terbaru.
-- Tombol Home dari remote bisa diarahkan ke Sunset Launcher, termasuk pada perangkat yang firmware-nya tidak mengizinkan launcher pihak ketiga.
+- Tombol Home dari remote bisa diarahkan ke Candikala Launcher, termasuk pada perangkat yang firmware-nya tidak mengizinkan launcher pihak ketiga.
 - Bahasa Indonesia dan Inggris. Bahasa mengikuti bahasa perangkat.
 
 ## Persyaratan
@@ -43,15 +43,39 @@ Build versi debug:
 
 Hasil: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Build versi release:
+Build versi release (signed):
 
 ```bash
 ./gradlew assembleRelease
 ```
 
-Hasil: `app/build/outputs/apk/release/app-release.apk`.
+Hasil: `app/build/outputs/apk/release/app-release.apk`. Versi release memakai minify dan shrink resource.
 
-Versi release memakai minify dan shrink resource. Sesuai catatan di `app/build.gradle.kts`, versi release ditandatangani dengan debug key karena aplikasi ini dipasang langsung ke perangkat (sideload), bukan lewat Play Store.
+### Kunci tanda tangan (signing)
+
+Versi release ditandatangani dengan kunci sendiri. Gradle membacanya dari dua file di folder root proyek, yang sengaja tidak ikut disimpan di git:
+
+- `release-keystore.jks`: keystore.
+- `keystore.properties`: lokasi keystore, alias, dan kata sandinya.
+
+**Cadangkan kedua file itu di tempat aman.** Jika hilang, pembaruan tidak bisa dipasang di atas aplikasi yang sudah ada; aplikasi harus dicopot dulu dan semua pengaturannya hilang.
+
+Jika membangun dari salinan proyek tanpa kedua file itu, buat kunci sendiri:
+
+```bash
+keytool -genkeypair -keystore release-keystore.jks -storetype PKCS12 -alias candikala -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Lalu buat `keystore.properties`:
+
+```properties
+storeFile=release-keystore.jks
+storePassword=KATA_SANDI_ANDA
+keyAlias=candikala
+keyPassword=KATA_SANDI_ANDA
+```
+
+Tanpa `keystore.properties`, APK release tidak ditandatangani dan tidak bisa dipasang.
 
 Jalankan unit test:
 
@@ -61,51 +85,76 @@ Jalankan unit test:
 
 Di Windows, ganti `./gradlew` menjadi `gradlew.bat`.
 
-## Cara Install ke TV
+## Cara Install ke TV (lewat adb)
 
-Pilih salah satu cara berikut.
+Pasang lewat **adb**, jangan lewat pengelola file. Pada Android 13 ke atas, aplikasi yang dipasang dari file APK di TV masuk "setelan terbatas" (restricted settings), sehingga layanan aksesibilitas untuk tombol Home tidak bisa diaktifkan. Pemasangan lewat adb tidak terkena batasan itu.
 
-### 1. Lewat adb (disarankan)
+### 1. Siapkan TV dan komputer
 
-1. Di TV, buka **Setelan → Tentang** lalu tekan **Build** 7 kali untuk mengaktifkan opsi pengembang.
-2. Buka **Opsi pengembang** dan aktifkan **Debugging USB** atau **Debugging ADB** (nama bisa berbeda per perangkat). Catat juga alamat IP TV.
-3. Dari komputer, sambungkan ke TV lalu pasang APK:
+1. Pasang [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) di komputer agar perintah `adb` tersedia.
+2. Di TV, buka **Setelan → Tentang** lalu tekan **Build** 7 kali untuk mengaktifkan opsi pengembang.
+3. Buka **Opsi pengembang** dan aktifkan **Debugging USB** atau **Debugging ADB** (nama bisa berbeda per perangkat). Catat alamat IP TV.
+4. Sambungkan dari komputer, lalu pilih **Izinkan** pada dialog yang muncul di TV:
 
 ```bash
 adb connect <IP_TV>:5555
+adb devices
+```
+
+### 2. Pasang APK
+
+```bash
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Ganti `release` dengan `debug` jika memakai APK debug.
-
-### 2. Tanpa komputer
-
-1. Salin file APK ke TV lewat USB flashdisk, atau kirim lewat aplikasi seperti LocalSend.
-2. Di TV, izinkan **Sumber tidak dikenal** untuk aplikasi pengelola file yang dipakai.
-3. Buka APK tersebut dan pasang.
-
-### 3. Menjadikan Sunset Launcher sebagai Home
-
-1. Tekan tombol Home di remote. Jika muncul pilihan launcher, pilih **Sunset Launcher** lalu **Selalu**.
-2. Jika pilihan itu tidak muncul dan tombol Home tetap membuka launcher bawaan, buka **Setelan → Izin → Tombol Home (aksesibilitas)** lalu aktifkan layanan Sunset Launcher. Layanan ini hanya membaca tombol remote dan tidak mengumpulkan data.
-3. Untuk kembali ke launcher asli, buka **Setelan → Pakai launcher asli**. Aplikasi akan beralih ke launcher bawaan.
-
-### Izin opsional
-
-Semua izin di bawah ini opsional. Buka **Setelan → Izin** di dalam launcher, atau atur dari Setelan Android TV.
-
-| Izin | Dipakai untuk |
-| --- | --- |
-| Akses notifikasi | Menampilkan notifikasi di layar utama dan kartu kontrol media/gambar dalam gambar. |
-| Akses penggunaan | Menampilkan daftar aplikasi terbaru. |
-| Tombol Home (aksesibilitas) | Membuka launcher saat tombol Home ditekan, untuk perangkat yang tidak mengizinkan launcher default diganti. |
-| Lokasi perkiraan | Mengisi lokasi untuk waktu salat dan cuaca. Bisa diganti dengan mengetik nama kota. |
-| Membaca gambar | Memilih foto pribadi sebagai wallpaper. |
-
-Izin tambahan lewat adb, khusus agar menu gambar dalam gambar bisa memindahkan jendela:
+Jika sebelumnya memakai Sunset Launcher (`id.web.ilham.tvlauncher`), itu dianggap aplikasi yang berbeda. Atur ulang Candikala Launcher, lalu copot yang lama:
 
 ```bash
-adb shell pm grant id.web.ilham.tvlauncher android.permission.WRITE_SECURE_SETTINGS
+adb uninstall id.web.ilham.tvlauncher
+```
+
+### 3. Aktifkan tombol Home (aksesibilitas)
+
+Cek dulu layanan aksesibilitas yang sudah aktif:
+
+```bash
+adb shell settings get secure enabled_accessibility_services
+```
+
+Jika hasilnya `null` atau kosong:
+
+```bash
+adb shell settings put secure enabled_accessibility_services id.web.ilham.candikala/id.web.ilham.candikala.HomeButtonService
+adb shell settings put secure accessibility_enabled 1
+```
+
+Jika sudah ada layanan lain, gabungkan dengan tanda titik dua agar layanan itu tidak mati (ganti `<LAYANAN_LAMA>` dengan hasil perintah pertama):
+
+```bash
+adb shell settings put secure enabled_accessibility_services <LAYANAN_LAMA>:id.web.ilham.candikala/id.web.ilham.candikala.HomeButtonService
+```
+
+Tekan tombol Home di remote untuk mencobanya. Jika muncul pilihan launcher, pilih **Candikala Launcher** lalu **Selalu**. Untuk kembali ke launcher asli, buka **Setelan → Pakai launcher asli**.
+
+### 4. Izin opsional
+
+Semua izin di bawah ini opsional. Jalankan yang diperlukan saja:
+
+| Izin | Dipakai untuk | Perintah |
+| --- | --- | --- |
+| Akses notifikasi | Notifikasi serta kartu kontrol media dan gambar dalam gambar | `adb shell cmd notification allow_listener id.web.ilham.candikala/id.web.ilham.candikala.NotificationService` |
+| Akses penggunaan | Daftar aplikasi terbaru | `adb shell appops set id.web.ilham.candikala GET_USAGE_STATS allow` |
+| Pengaturan aman | Menu gambar dalam gambar agar bisa memindahkan jendela | `adb shell pm grant id.web.ilham.candikala android.permission.WRITE_SECURE_SETTINGS` |
+| Lokasi perkiraan | Lokasi untuk waktu salat dan cuaca (bisa juga mengetik nama kota) | `adb shell pm grant id.web.ilham.candikala android.permission.ACCESS_COARSE_LOCATION` |
+| Membaca gambar (Android 13+) | Foto pribadi sebagai wallpaper | `adb shell pm grant id.web.ilham.candikala android.permission.READ_MEDIA_IMAGES` |
+| Membaca gambar (Android 12 ke bawah) | Foto pribadi sebagai wallpaper | `adb shell pm grant id.web.ilham.candikala android.permission.READ_EXTERNAL_STORAGE` |
+
+### Jika APK sudah terlanjur dipasang dari pengelola file
+
+Buka batasannya lewat adb, lalu ulangi langkah 3:
+
+```bash
+adb shell appops set id.web.ilham.candikala ACCESS_RESTRICTED_SETTINGS allow
 ```
 
 ### Catatan

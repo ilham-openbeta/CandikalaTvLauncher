@@ -1,4 +1,4 @@
-package id.web.ilham.tvlauncher
+package id.web.ilham.candikala
 
 import android.content.Intent
 import android.os.Bundle

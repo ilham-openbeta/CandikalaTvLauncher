@@ -1,4 +1,4 @@
-package id.web.ilham.tvlauncher
+package id.web.ilham.candikala
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset

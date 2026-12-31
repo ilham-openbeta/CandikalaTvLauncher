@@ -1,4 +1,4 @@
-package id.web.ilham.tvlauncher
+package id.web.ilham.candikala
 
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager

@@ -1,4 +1,4 @@
-package id.web.ilham.tvlauncher
+package id.web.ilham.candikala
 
 import android.Manifest
 import android.content.BroadcastReceiver

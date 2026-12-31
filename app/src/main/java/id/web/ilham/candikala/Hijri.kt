@@ -1,4 +1,4 @@
-package id.web.ilham.tvlauncher
+package id.web.ilham.candikala
 
 import java.time.LocalDate
 import java.time.chrono.HijrahDate

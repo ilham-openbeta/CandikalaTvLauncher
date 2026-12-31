@@ -1,4 +1,4 @@
-package id.web.ilham.tvlauncher
+package id.web.ilham.candikala
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp

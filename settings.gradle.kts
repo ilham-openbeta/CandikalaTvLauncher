@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "TvLauncher"
+rootProject.name = "CandikalaLauncher"
 include(":app")

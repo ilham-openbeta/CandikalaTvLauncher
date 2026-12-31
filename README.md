@@ -15,6 +15,12 @@ Candikala Launcher adalah launcher Android TV yang dibuat untuk TV box dan Smart
 - Tombol Home dari remote bisa diarahkan ke Candikala Launcher, termasuk pada perangkat yang firmware-nya tidak mengizinkan launcher pihak ketiga.
 - Bahasa Indonesia dan Inggris. Bahasa mengikuti bahasa perangkat.
 
+## Perangkat yang sudah diuji
+
+- ZTE B866F (Android TV 14).
+
+Perangkat lain dengan Android 8.0 ke atas belum tentu berperilaku sama.
+
 ## Cara Install ke TV (lewat adb)
 
 Pasang lewat **adb**, jangan lewat pengelola file. Pada Android 13 ke atas, aplikasi yang dipasang dari file APK di TV masuk "setelan terbatas" (restricted settings), sehingga layanan aksesibilitas untuk tombol Home tidak bisa diaktifkan. Pemasangan lewat adb tidak terkena batasan itu.

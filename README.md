@@ -1,6 +1,11 @@
 # Candikala Launcher
 
+<img width="480" height="270" alt="banner" src="https://github.com/user-attachments/assets/0895887c-405e-43d9-b252-7848f34034fb" />
+
 Candikala Launcher adalah launcher Android TV yang dibuat untuk TV box dan Smart TV berbasis Android. Launcher ini menampilkan jam, cuaca, waktu salat, kalender Hijriah, dan ayat harian di layar utama. Tampilannya memakai wallpaper animasi yang digambar langsung oleh kode, ditambah dukungan foto pribadi sebagai wallpaper.
+
+Screenshot:
+<img width="1920" height="1080" alt="tv" src="https://github.com/user-attachments/assets/ccd8010d-6b7e-4e4d-9c2d-52d0375b8848" />
 
 ## Fitur
 

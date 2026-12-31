@@ -11,8 +11,8 @@ Fitur utama: jam, cuaca (Open-Meteo), waktu salat, kalender Hijriah, ayat harian
 ## Perintah Penting
 
 ```bash
-./gradlew assembleDebug          # APK debug: app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease        # APK release: app/build/outputs/apk/release/app-release.apk
+./gradlew assembleDebug          # APK debug: app/build/outputs/apk/debug/CandikalaTvLauncher-<versi>-debug.apk
+./gradlew assembleRelease        # APK release: app/build/outputs/apk/release/CandikalaTvLauncher-<versi>.apk
 ./gradlew testDebugUnitTest      # unit test JUnit (CalendarTest)
 ```
 
@@ -25,7 +25,7 @@ Tidak ada lint, formatter, atau CI khusus. Cukup build dan unit test.
 - `compileSdk = 37`, `targetSdk = 36`, `minSdk = 26`, Java 17.
 - AGP `9.5.3`, Kotlin Compose plugin `2.4.21`, Gradle wrapper `9.9.2`.
 - Hanya dependency Compose (BOM `2026.06.00`), `activity-compose`, Material3, dan JUnit untuk test. Jangan tambah library baru tanpa alasan kuat; JSON memakai `org.json`, preferensi memakai `SharedPreferences`.
-- Versi aplikasi ada di `app/build.gradle.kts` (`versionCode`, `versionName`). Naikkan keduanya untuk setiap rilis.
+- Versi aplikasi ada di `app/build.gradle.kts` (`versionCode`, `versionName`). Naikkan keduanya untuk setiap rilis; `versionName` memakai semver (`MAJOR.MINOR.PATCH`) dan ikut menjadi nama file APK.
 - Build release ditandatangani dengan `release-keystore.jks` lewat `keystore.properties` (keduanya di luar git). Jangan pernah commit, cetak, atau ganti kunci itu.
 
 ## Struktur File

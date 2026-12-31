@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 21
-        versionName = "1.20"
+        versionName = "1.20.0" // semver: MAJOR.MINOR.PATCH
     }
     buildFeatures { compose = true }
     signingConfigs {
@@ -39,6 +39,16 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// CandikalaTvLauncher-<version>.apk; debug gets a suffix so it is not mistaken for a release.
+androidComponents {
+    onVariants { variant ->
+        val suffix = if (variant.buildType == "release") "" else "-${variant.buildType}"
+        variant.outputs.forEach { output ->
+            output.outputFileName.set(output.versionName.map { "CandikalaTvLauncher-$it$suffix.apk" })
+        }
     }
 }
 

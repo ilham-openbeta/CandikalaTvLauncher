@@ -15,15 +15,90 @@ Candikala Launcher adalah launcher Android TV yang dibuat untuk TV box dan Smart
 - Tombol Home dari remote bisa diarahkan ke Candikala Launcher, termasuk pada perangkat yang firmware-nya tidak mengizinkan launcher pihak ketiga.
 - Bahasa Indonesia dan Inggris. Bahasa mengikuti bahasa perangkat.
 
-## Persyaratan
+## Cara Install ke TV (lewat adb)
 
-### Perangkat TV
+Pasang lewat **adb**, jangan lewat pengelola file. Pada Android 13 ke atas, aplikasi yang dipasang dari file APK di TV masuk "setelan terbatas" (restricted settings), sehingga layanan aksesibilitas untuk tombol Home tidak bisa diaktifkan. Pemasangan lewat adb tidak terkena batasan itu.
+
+### Persyaratan
 
 - Android TV atau Google TV dengan Android 8.0 (API 26) atau lebih baru.
 - Koneksi internet untuk cuaca, pencarian kota, dan ayat harian. Tanpa internet, waktu salat dan kalender tetap berjalan.
 - Remote dengan tombol arah dan OK.
+- Komputer dengan `adb`, dalam jaringan yang sama dengan TV.
+- File APK release, hasil dari [Cara Build](#cara-build).
 
-### Komputer untuk build
+### 1. Siapkan TV dan komputer
+
+1. Pasang [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) di komputer agar perintah `adb` tersedia.
+2. Di TV, buka **Setelan → Tentang** lalu tekan **Build** 7 kali untuk mengaktifkan opsi pengembang.
+3. Buka **Opsi pengembang** dan aktifkan **Debugging USB** atau **Debugging ADB** (nama bisa berbeda per perangkat). Catat alamat IP TV.
+4. Sambungkan dari komputer, lalu pilih **Izinkan** pada dialog yang muncul di TV:
+
+```bash
+adb connect <IP_TV>:5555
+adb devices
+```
+
+### 2. Pasang APK
+
+```bash
+adb install -r app/build/outputs/apk/release/CandikalaTvLauncher-1.20.0.apk
+```
+
+### 3. Aktifkan tombol Home (aksesibilitas)
+
+Cek dulu layanan aksesibilitas yang sudah aktif:
+
+```bash
+adb shell settings get secure enabled_accessibility_services
+```
+
+Jika hasilnya `null` atau kosong:
+
+```bash
+adb shell settings put secure enabled_accessibility_services id.web.ilham.candikala/id.web.ilham.candikala.HomeButtonService
+adb shell settings put secure accessibility_enabled 1
+```
+
+Jika sudah ada layanan lain, gabungkan dengan tanda titik dua agar layanan itu tidak mati (ganti `<LAYANAN_LAMA>` dengan hasil perintah pertama):
+
+```bash
+adb shell settings put secure enabled_accessibility_services <LAYANAN_LAMA>:id.web.ilham.candikala/id.web.ilham.candikala.HomeButtonService
+```
+
+Tekan tombol Home di remote untuk mencobanya. Jika muncul pilihan launcher, pilih **Candikala Launcher** lalu **Selalu**. Untuk kembali ke launcher asli, buka **Setelan → Pakai launcher asli**.
+
+### 4. Berikan izin
+
+Semua izin di bawah ini wajib diberikan jika ingin memanfaatkan semua fitur. Untuk izin membaca gambar, jalankan satu perintah saja sesuai versi Android TV:
+
+| Izin | Dipakai untuk | Perintah |
+| --- | --- | --- |
+| Akses notifikasi | Notifikasi serta kartu kontrol media dan gambar dalam gambar | `adb shell cmd notification allow_listener id.web.ilham.candikala/id.web.ilham.candikala.NotificationService` |
+| Akses penggunaan | Daftar aplikasi terbaru | `adb shell appops set id.web.ilham.candikala GET_USAGE_STATS allow` |
+| Pengaturan aman | Menu gambar dalam gambar agar bisa memindahkan jendela | `adb shell pm grant id.web.ilham.candikala android.permission.WRITE_SECURE_SETTINGS` |
+| Lokasi perkiraan | Lokasi untuk waktu salat dan cuaca (bisa juga mengetik nama kota) | `adb shell pm grant id.web.ilham.candikala android.permission.ACCESS_COARSE_LOCATION` |
+| Membaca gambar (Android 13+) | Foto pribadi sebagai wallpaper | `adb shell pm grant id.web.ilham.candikala android.permission.READ_MEDIA_IMAGES` |
+| Membaca gambar (Android 12 ke bawah) | Foto pribadi sebagai wallpaper | `adb shell pm grant id.web.ilham.candikala android.permission.READ_EXTERNAL_STORAGE` |
+
+### Jika APK sudah terlanjur dipasang dari pengelola file
+
+Buka batasannya lewat adb, lalu ulangi langkah 3:
+
+```bash
+adb shell appops set id.web.ilham.candikala ACCESS_RESTRICTED_SETTINGS allow
+```
+
+### Catatan
+
+- Lokasi default adalah Kota Salatiga. Ubah lewat **Setelan → Lokasi**.
+- Waktu salat dihitung di perangkat untuk lokasi Anda, ditambah 2 menit sebagai kehati-hatian. Cocokkan dengan masjid setempat.
+- Kalender Hijriah dan hitung mundur Ramadan/Eid mengikuti Kalender Hijriah Global Tunggal (KHGT) Muhammadiyah untuk 1448 H. Tahun lain diperkirakan dengan Umm al-Qura dan bisa berbeda satu hari.
+- Tombol **Bersihkan memori** hanya muncul jika perangkat memiliki aplikasi pembersih bawaan (`com.yxt.memoryclean`).
+
+## Cara Build
+
+### Persyaratan
 
 - JDK 17.
 - Android SDK dengan Platform 37 (`compileSdk = 37`) dan Build Tools yang sesuai.
@@ -31,7 +106,7 @@ Candikala Launcher adalah launcher Android TV yang dibuat untuk TV box dan Smart
 - Koneksi internet saat build pertama untuk mengunduh dependency.
 - Gradle wrapper sudah disertakan di proyek (Gradle 9.9.2), jadi Gradle tidak perlu dipasang manual.
 
-## Cara Build
+### Perintah build
 
 Jalankan perintah dari folder root proyek.
 
@@ -41,7 +116,7 @@ Build versi debug:
 ./gradlew assembleDebug
 ```
 
-Hasil: `app/build/outputs/apk/debug/app-debug.apk`.
+Hasil: `app/build/outputs/apk/debug/CandikalaTvLauncher-1.20.0-debug.apk`.
 
 Build versi release (signed):
 
@@ -49,7 +124,9 @@ Build versi release (signed):
 ./gradlew assembleRelease
 ```
 
-Hasil: `app/build/outputs/apk/release/app-release.apk`. Versi release memakai minify dan shrink resource.
+Hasil: `app/build/outputs/apk/release/CandikalaTvLauncher-1.20.0.apk`. Versi release memakai minify dan shrink resource.
+
+Nomor pada nama file APK mengikuti `versionName` di `app/build.gradle.kts`, dengan format [semver](https://semver.org) (`MAJOR.MINOR.PATCH`). Sesuaikan nama file pada perintah di atas dengan versi yang Anda build.
 
 ### Kunci tanda tangan (signing)
 
@@ -84,85 +161,6 @@ Jalankan unit test:
 ```
 
 Di Windows, ganti `./gradlew` menjadi `gradlew.bat`.
-
-## Cara Install ke TV (lewat adb)
-
-Pasang lewat **adb**, jangan lewat pengelola file. Pada Android 13 ke atas, aplikasi yang dipasang dari file APK di TV masuk "setelan terbatas" (restricted settings), sehingga layanan aksesibilitas untuk tombol Home tidak bisa diaktifkan. Pemasangan lewat adb tidak terkena batasan itu.
-
-### 1. Siapkan TV dan komputer
-
-1. Pasang [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) di komputer agar perintah `adb` tersedia.
-2. Di TV, buka **Setelan → Tentang** lalu tekan **Build** 7 kali untuk mengaktifkan opsi pengembang.
-3. Buka **Opsi pengembang** dan aktifkan **Debugging USB** atau **Debugging ADB** (nama bisa berbeda per perangkat). Catat alamat IP TV.
-4. Sambungkan dari komputer, lalu pilih **Izinkan** pada dialog yang muncul di TV:
-
-```bash
-adb connect <IP_TV>:5555
-adb devices
-```
-
-### 2. Pasang APK
-
-```bash
-adb install -r app/build/outputs/apk/release/app-release.apk
-```
-
-Jika sebelumnya memakai Sunset Launcher (`id.web.ilham.tvlauncher`), itu dianggap aplikasi yang berbeda. Atur ulang Candikala Launcher, lalu copot yang lama:
-
-```bash
-adb uninstall id.web.ilham.tvlauncher
-```
-
-### 3. Aktifkan tombol Home (aksesibilitas)
-
-Cek dulu layanan aksesibilitas yang sudah aktif:
-
-```bash
-adb shell settings get secure enabled_accessibility_services
-```
-
-Jika hasilnya `null` atau kosong:
-
-```bash
-adb shell settings put secure enabled_accessibility_services id.web.ilham.candikala/id.web.ilham.candikala.HomeButtonService
-adb shell settings put secure accessibility_enabled 1
-```
-
-Jika sudah ada layanan lain, gabungkan dengan tanda titik dua agar layanan itu tidak mati (ganti `<LAYANAN_LAMA>` dengan hasil perintah pertama):
-
-```bash
-adb shell settings put secure enabled_accessibility_services <LAYANAN_LAMA>:id.web.ilham.candikala/id.web.ilham.candikala.HomeButtonService
-```
-
-Tekan tombol Home di remote untuk mencobanya. Jika muncul pilihan launcher, pilih **Candikala Launcher** lalu **Selalu**. Untuk kembali ke launcher asli, buka **Setelan → Pakai launcher asli**.
-
-### 4. Izin opsional
-
-Semua izin di bawah ini opsional. Jalankan yang diperlukan saja:
-
-| Izin | Dipakai untuk | Perintah |
-| --- | --- | --- |
-| Akses notifikasi | Notifikasi serta kartu kontrol media dan gambar dalam gambar | `adb shell cmd notification allow_listener id.web.ilham.candikala/id.web.ilham.candikala.NotificationService` |
-| Akses penggunaan | Daftar aplikasi terbaru | `adb shell appops set id.web.ilham.candikala GET_USAGE_STATS allow` |
-| Pengaturan aman | Menu gambar dalam gambar agar bisa memindahkan jendela | `adb shell pm grant id.web.ilham.candikala android.permission.WRITE_SECURE_SETTINGS` |
-| Lokasi perkiraan | Lokasi untuk waktu salat dan cuaca (bisa juga mengetik nama kota) | `adb shell pm grant id.web.ilham.candikala android.permission.ACCESS_COARSE_LOCATION` |
-| Membaca gambar (Android 13+) | Foto pribadi sebagai wallpaper | `adb shell pm grant id.web.ilham.candikala android.permission.READ_MEDIA_IMAGES` |
-| Membaca gambar (Android 12 ke bawah) | Foto pribadi sebagai wallpaper | `adb shell pm grant id.web.ilham.candikala android.permission.READ_EXTERNAL_STORAGE` |
-
-### Jika APK sudah terlanjur dipasang dari pengelola file
-
-Buka batasannya lewat adb, lalu ulangi langkah 3:
-
-```bash
-adb shell appops set id.web.ilham.candikala ACCESS_RESTRICTED_SETTINGS allow
-```
-
-### Catatan
-
-- Lokasi default adalah Kota Salatiga. Ubah lewat **Setelan → Lokasi**.
-- Waktu salat dihitung di perangkat untuk lokasi Anda, ditambah 2 menit sebagai kehati-hatian. Cocokkan dengan masjid setempat.
-- Kalender Hijriah dan hitung mundur Ramadan/Eid mengikuti Kalender Hijriah Global Tunggal (KHGT) Muhammadiyah untuk 1448 H. Tahun lain diperkirakan dengan Umm al-Qura dan bisa berbeda satu hari.
-- Tombol **Bersihkan memori** hanya muncul jika perangkat memiliki aplikasi pembersih bawaan (`com.yxt.memoryclean`).
 
 ## Lisensi
 
